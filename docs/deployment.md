@@ -1,6 +1,20 @@
 # School Web deployment
 
-## Current server
+## Self-hosted deployment
+
+For a new school-operated instance, use the current deployment package in `Server/`:
+
+- `Server/compose.production.yml` builds the live School Web and serves it through Caddy.
+- `Server/compose.production.external-tls.yml` is the override for a trusted external TLS proxy.
+- `Server/deploy/.env.example` is the configuration template. Copy it to a private `deploy/.env` and replace every placeholder before use.
+- `Server/docs/SELF_HOSTING_DEPLOYMENT.md` is the installation, TLS, update and acceptance guide.
+- `Server/docs/BACKUP_RESTORE.md` is the backup, restore-check and empty-instance restore guide.
+
+The image explicitly builds with `VITE_APP_MODE=live` and an empty `VITE_API_BASE`, so the browser uses same-origin `/api/` requests and cannot fall back to the in-memory demo. Do not put credentials or secrets in `VITE_*` variables. The package is a local draft and has not been built, started or accepted on a school production server.
+
+## Historical single-server deployment
+
+The following section records the earlier IP-based deployment. It is historical context, not the current self-hosting procedure. Do not reuse its addresses, paths, account names or credentials for a new instance.
 
 - Site: `http://129.211.189.35/` (port 80, no domain yet).
 - The built SPA is served from `/www/wwwroot/campura-school/releases/20261010-0225`; `/` falls back to `index.html` for client routing.

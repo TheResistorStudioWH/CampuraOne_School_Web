@@ -2,11 +2,12 @@ import { useState } from 'react'
 import FileImport from './FileImport.jsx'
 import MarkdownPreview from './MarkdownPreview.jsx'
 import { useSchoolDemo } from '../demo/DemoContext.jsx'
-import { emptyTarget, noticeStatus, scopeKey, scopeLabel, shanghaiISO } from '../demo/schoolDemo.js'
+import { emptyTarget, noticeStatus, scopeKey, scopeLabel } from '../demo/schoolDemo.js'
+import { formatDate, localDateTime, zonedDateTimeToISO } from '../config/runtime.js'
 
 const labels = { active:'已发布', scheduled:'待发布', expired:'已结束', revoked:'已撤回' }
 export default function NoticeDemoPanel({ initialType = 'short', showToast }) {
-  const {state,execute,findStudents,history} = useSchoolDemo()
+  const {state,execute,findStudents,history,runtime} = useSchoolDemo()
   const directory=state.directory
   const [students,setStudents]=useState([]),[queryBy,setQueryBy]=useState('studentNumber'),[searching,setSearching]=useState(false)
   const [imported,setImported]=useState(null)
@@ -41,11 +42,11 @@ export default function NoticeDemoPanel({ initialType = 'short', showToast }) {
       else target[{compound:'compoundIDs',department:'departmentIDs',student:'studentIDs'}[targetMode]]=targetValue?[Number(targetValue)]:[]
     }
     if(preservedTarget)target=preservedTarget
-    try { await execute('announcements',editing?'PATCH':'POST',{...(editing?{id:editID,version:editing.version}:{}),title:f.title,content,type,publishMode,startTime:publishMode==='scheduled'?shanghaiISO(f.startTime):undefined,endTime:shanghaiISO(f.endTime),target});showToast(editing?'通知已更新。':'通知已发布。');reset() } catch(error){showToast(error.message,'warning')}
+    try { await execute('announcements',editing?'PATCH':'POST',{...(editing?{id:editID,version:editing.version}:{}),title:f.title,content,type,publishMode,startTime:publishMode==='scheduled'?zonedDateTimeToISO(f.startTime,runtime):undefined,endTime:zonedDateTimeToISO(f.endTime,runtime),target});showToast(editing?'通知已更新。':'通知已发布。');reset() } catch(error){showToast(error.message,'warning')}
   }
   async function revoke(n) {try{await execute('announcements','POST',{action:'revoke',id:n.announceID,version:n.version});if(editID===n.announceID)reset();showToast('通知已撤回，历史记录保留。')}catch(error){showToast(error.message,'warning')}}
   async function openHistory(id){if(historyID===id){setHistoryID(null);return}try{await history('announcements',id);setHistoryID(id)}catch(e){showToast(e.message,'warning')}}
-  const localTime=value=>value?.replace(' ','T').slice(0,16)
+  const localTime=value=>localDateTime(value,runtime)
   return <article className="info-card notice-operation-card">
     <div className="operation-card-head"><h2>{editing?'编辑通知':'发布通知'}</h2>{editing&&<button className="quiet-action" onClick={reset}>取消编辑</button>}</div>
     <form key={formKey} onSubmit={submit}>
@@ -66,7 +67,7 @@ export default function NoticeDemoPanel({ initialType = 'short', showToast }) {
     </form>
     <section className="demo-history-section"><div className="section-title"><h3>通知记录</h3><select aria-label="通知状态" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">全部状态</option>{Object.entries(labels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
       <div className="demo-record-list">{state.announcements.filter(n=>filter==='all'||noticeStatus(n)===filter).map(n=><div key={n.announceID}><div><strong>{n.title}</strong><small>{labels[noticeStatus(n)]} · {['日常','紧急','重要'][n.type]} · 版本 {n.version}</small></div><div className="demo-row-actions"><button type="button" onClick={()=>openHistory(n.announceID)}>历史</button><button disabled={Boolean(n.revokedAt)} onClick={()=>edit(n)}>编辑</button><button disabled={Boolean(n.revokedAt)} onClick={()=>revoke(n)}>撤回</button></div></div>)}</div>
-      {historyID&&<div className="demo-history-log">{state.logs.filter(l=>l.resource==='announcement'&&l.resourceID===historyID).map(l=><details key={l.logID}><summary>{l.action} · {new Date(l.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</summary><pre>{JSON.stringify(JSON.parse(l.afterJSON),null,2)}</pre></details>)}{!state.logs.some(l=>l.resource==='announcement'&&l.resourceID===historyID)&&<p>该记录尚无修改历史。</p>}</div>}
+      {historyID&&<div className="demo-history-log">{state.logs.filter(l=>l.resource==='announcement'&&l.resourceID===historyID).map(l=><details key={l.logID}><summary>{l.action} · {formatDate(l.createdAt,runtime,{dateStyle:'medium',timeStyle:'medium'},'zh-CN')}</summary><pre>{JSON.stringify(JSON.parse(l.afterJSON),null,2)}</pre></details>)}{!state.logs.some(l=>l.resource==='announcement'&&l.resourceID===historyID)&&<p>该记录尚无修改历史。</p>}</div>}
     </section>
   </article>
 }

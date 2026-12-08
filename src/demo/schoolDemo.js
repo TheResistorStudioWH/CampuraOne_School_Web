@@ -1,25 +1,25 @@
 import { notices, timetable } from '../data/mockData.js'
 import { buildAdvertisementViewModels, adDailyMetrics } from '../data/adMockData.js'
+import { createDemoSetup } from './schoolSetupDemo.js'
+import { dateKey } from '../config/runtime.js'
 
 // API-shaped fixtures and commands. UI-only file contents/history live separately.
 // No fetch, credentials, network writes or persistence are used in this demo.
-export const demoDirectory = {
-  compounds: [{ compoundID: 1, compoundName: '主校区' }, { compoundID: 2, compoundName: '北校区' }],
-  departments: [{ departmentID: 11, compoundID: 1, departmentName: '信息工程学院' }, { departmentID: 12, compoundID: 2, departmentName: '商学院' }],
-  classes: [{ compoundID: 1, departmentID: 11, classID: 2401 }, { compoundID: 1, departmentID: 11, classID: 2402 }, { compoundID: 2, departmentID: 12, classID: 2401 }],
-}
-export const demoStudents = [{ studentID: 101, studentNumber: '0000101', studentName: '演示学生甲', compoundID: 1, departmentID: 11, classID: 2401 }, { studentID: 102, studentNumber: '0000102', studentName: '演示学生乙', compoundID: 2, departmentID: 12, classID: 2401 }]
+export const demoDirectory = createDemoSetup().directory
+export const demoStudents = createDemoSetup().students
 export const emptyTarget = () => ({ allSchool: true, compoundIDs: [], departmentIDs: [], classScopes: [], studentIDs: [] })
-export const shanghaiISO = value => value ? `${value}:00+08:00`.replace(/:00:00\+/, ':00+') : new Date().toISOString()
 export const scopeKey = s => `${s.compoundID}/${s.departmentID}/${s.classID}`
 export function scopeLabel(s, directory = demoDirectory) {
   return `${directory.compounds.find(c => c.compoundID === s.compoundID)?.compoundName} · ${directory.departments.find(d => d.departmentID === s.departmentID)?.departmentName} · ${s.classID} 班`
 }
-const calendarText = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Campura//Demo//ZH\r\nBEGIN:VEVENT\r\nUID:demo-opening\r\nSUMMARY:秋季开学\r\nDTSTART;TZID=Asia/Shanghai:20260907T090000\r\nDTEND;TZID=Asia/Shanghai:20260907T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'
+function calendarText(timezone) {
+  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Campura//Demo//ZH\r\nBEGIN:VEVENT\r\nUID:demo-opening\r\nSUMMARY:秋季开学\r\nDTSTART;TZID=${timezone}:20260907T090000\r\nDTEND;TZID=${timezone}:20260907T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
+}
 export function createDemoState() {
+  const setup = createDemoSetup()
   const shift = Date.now() - Date.parse('2026-08-19T12:00:00+08:00')
   const shifted = value => value ? new Date(Date.parse(value) + shift).toISOString() : null
-  const advertisements = buildAdvertisementViewModels().map(a => ({ adID: a.adID, schoolID: 1, shopID: a.mainShop.shopID, shopName: a.mainShop.shopName, saleID: a.saleID, type: a.type, img: a.img, startTime: shifted(a.startTime), endTime: shifted(a.endTime), status: a.status, reason: a.review.reason, submittedAt: shifted(a.review.submittedAt), reviewedAt: shifted(a.review.reviewedAt), version: 1, isDemo: 1, orderNumber: a.order.orderID, packageName: a.order.packageName, amount: String(a.order.price), currency: 'CNY', paymentStatus: 'not_integrated' }))
+  const advertisements = buildAdvertisementViewModels().map(a => ({ adID: a.adID, schoolID: 1, shopID: a.mainShop.shopID, shopName: a.mainShop.shopName, saleID: a.saleID, type: a.type, img: a.img, startTime: shifted(a.startTime), endTime: shifted(a.endTime), status: a.status, reason: a.review.reason, submittedAt: shifted(a.review.submittedAt), reviewedAt: shifted(a.review.reviewedAt), version: 1, isDemo: 1, orderNumber: a.order.orderID, packageName: a.order.packageName, amount: String(a.order.price), currency: setup.system.currency, paymentStatus: 'not_integrated' }))
   return {
     profile: { schoolID: 1, schoolName: '测试学校', schoolAddress: ['湖北省', '武汉市', '演示校区'], schoolLogo: null, version: 1 },
     semesters: [{ semesterID: 1, schoolID: 1, schoolYear: '2026-2027', season: 'autumn', startDate: '2026-09-01', endDate: '2027-01-31', firstMonday: '2026-09-07', version: 1, calendarVersionID: 1 }],
@@ -28,9 +28,12 @@ export function createDemoState() {
     timetables: [{ tableID: 1, schoolID: 1, semesterID: 1, compoundID: 1, departmentID: 11, classID: 2401, baseVersionID: 1, version: 1, overrides: [] }],
     timetableVersions: [{ versionID: 1, tableID: 1, kind: 'base', originalName: '演示常规课表.ics', createdAt: '2026-09-01T09:00:00+08:00' }],
     calendarVersions: [{ versionID: 1, semesterID: 1, originalName: '秋季校历.ics', createdAt: '2026-09-01T09:00:00+08:00' }],
-    fileContents: { 'timetable:1': timetable.icsText, 'calendar:1': calendarText },
+    fileContents: { 'timetable:1': timetable.icsText, 'calendar:1': calendarText(setup.system.timezone) },
     logs: adDailyMetrics.flatMap((m, i) => ['approve', 'reject'].flatMap(action => Array.from({ length: m[action === 'approve' ? 'approved' : 'rejected'] }, (_, j) => ({ logID: i * 10 + j + (action === 'reject' ? 5 : 0), resource: 'advertisement', resourceID: 1004, action, createdAt: shifted(`${m.date}T09:00:00+08:00`) })))),
     requests: [],
+    directory: setup.directory,
+    students: setup.students,
+    system: setup.system,
   }
 }
 const fail = message => { throw new Error(message) }
@@ -46,7 +49,7 @@ export function validateTerm(input, semesters, id = 0) {
   if (input.startDate < '1900-01-01' || input.endDate >= '2100-01-01' || end < start || end - start > 370 * 86400000 || new Date(`${input.firstMonday}T12:00:00Z`).getUTCDay() !== 1 || first > end || first < start - 6 * 86400000) fail('首个教学周需从周一开始，日期须落在合法学期范围。')
   if (semesters.some(t => t.semesterID !== id && t.startDate <= input.endDate && t.endDate >= input.startDate)) fail('学期日期与已有学期重叠。')
 }
-export function validateNotice(input) {
+export function validateNotice(input, directory = demoDirectory, students = demoStudents) {
   if (!input.title?.trim() || input.title.length > 200 || !input.content?.trim() || input.content.length > 100000) fail('请填写标题和正文，并检查长度。')
   if (![0, 1, 2].includes(input.type)) fail('请选择通知类型。')
   if (!['now', 'scheduled'].includes(input.publishMode)) fail('请选择发布时间。')
@@ -56,8 +59,8 @@ export function validateNotice(input) {
   if (!t || typeof t.allSchool !== 'boolean') fail('请选择发布范围。')
   const count = ['compoundIDs', 'departmentIDs', 'classScopes', 'studentIDs'].reduce((sum, key) => sum + (t[key]?.length || 0), 0)
   if ((t.allSchool && count) || (!t.allSchool && !count)) fail('请选择至少一个接收范围，全校不能与其他范围混用。')
-  if (t.classScopes?.some(s => !demoDirectory.classes.some(c => scopeKey(c) === scopeKey(s)))) fail('请选择完整的校区、院系、班级。')
-  if (t.studentIDs?.some(id => !demoStudents.some(s => s.studentID === id))) fail('请选择查询到的学生，学号不能直接作为学生 ID。')
+  if (t.classScopes?.some(s => !directory.classes.some(c => scopeKey(c) === scopeKey(s)))) fail('请选择完整的校区、院系、班级。')
+  if (t.studentIDs?.some(id => !students.some(s => s.studentID === id))) fail('请选择查询到的学生，学号不能直接作为学生 ID。')
 }
 export function noticeStatus(n) {
   return n.revokedAt ? 'revoked' : Date.parse(n.startTime) > Date.now() ? 'scheduled' : Date.parse(n.endTime) < Date.now() ? 'expired' : 'active'
@@ -94,7 +97,7 @@ export function runDemoCommand(current, resource, method, input) {
       data = { ...old, revokedAt: now, version: old.version + 1 }
     } else {
       if (old?.revokedAt) fail('撤回的通知不能编辑。')
-      validateNotice(input)
+      validateNotice(input, state.directory, state.students)
       data = { ...old, announceID: id || nextID(state.announcements, 'announceID'), schoolID: 1, title: input.title, content: input.content, type: input.type, target: input.target, startTime: input.publishMode === 'now' ? (old && Date.parse(old.startTime) <= Date.now() ? old.startTime : now) : input.startTime, endTime: input.endTime, revokedAt: null, version: (old?.version || 0) + 1, updatedAt: now }
     }
     state.announcements = [data, ...state.announcements.filter(n => n.announceID !== data.announceID)]; id = data.announceID
@@ -115,7 +118,7 @@ export function runDemoCommand(current, resource, method, input) {
       if (table) { checkVersion(table, input); if (table.semesterID !== term.semesterID) fail('课表与学期不匹配。') }
       else {
         if (action !== 'upload_base' || Number(input.version) !== 0) fail('请先发布常规课表。')
-        if (!demoDirectory.classes.some(c => scopeKey(c) === scopeKey(input))) fail('请选择完整班级。')
+        if (!state.directory.classes.some(c => scopeKey(c) === scopeKey(input))) fail('请选择完整班级。')
         table = { tableID: nextID(state.timetables, 'tableID'), schoolID: 1, semesterID: term.semesterID, compoundID: input.compoundID, departmentID: input.departmentID, classID: input.classID, version: 0, baseVersionID: null, overrides: [] }; state.timetables.push(table)
       }
       before = structuredClone(table); id = table.tableID
@@ -182,11 +185,12 @@ export function downloadICS(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }))
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url)
 }
-export function appendCalendarEvent(text, event) {
+export function appendCalendarEvent(text, event, timezone) {
   if (!event.title?.trim() || !validDate(event.start) || !validDate(event.end) || Date.parse(event.end) <= Date.parse(event.start)) fail('请填写安排标题与有效起止时间。')
   const escape = s => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')
   const stamp = s => s.replace(/[-:]/g, '') + '00'
-  const entry = `BEGIN:VEVENT\r\nUID:${(globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`)}@campura.demo\r\nSUMMARY:${escape(event.title)}\r\nDTSTART;TZID=Asia/Shanghai:${stamp(event.start)}\r\nDTEND;TZID=Asia/Shanghai:${stamp(event.end)}\r\nLOCATION:${escape(event.location || '')}\r\nEND:VEVENT\r\n`
+  if (!timezone) fail('服务器时区尚未加载。')
+  const entry = `BEGIN:VEVENT\r\nUID:${(globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`)}@campura.demo\r\nSUMMARY:${escape(event.title)}\r\nDTSTART;TZID=${timezone}:${stamp(event.start)}\r\nDTEND;TZID=${timezone}:${stamp(event.end)}\r\nLOCATION:${escape(event.location || '')}\r\nEND:VEVENT\r\n`
   return text.replace(/END:VCALENDAR\s*$/, `${entry}END:VCALENDAR\r\n`)
 }
 
@@ -195,14 +199,16 @@ export function advertisementViewModels(rows) {
 }
 export function dashboardAdStats(state) {
   const rows=state.advertisements, pending=rows.filter(a=>a.status==='pending'), approved=rows.filter(a=>a.status==='approved'), rejected=rows.filter(a=>a.status==='rejected')
-  const day=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value))
+  const runtime={timezone:state.system?.timezone}
+  const day=value=>dateKey(value,runtime)
   const today=day(Date.now())
   const dailyMetrics=Array.from({length:7},(_,i)=>{
-    const date=day(Date.parse(`${today}T12:00:00+08:00`)-(6-i)*86400000)
+    const date=day(Date.parse(`${today}T12:00:00Z`)-(6-i)*86400000)
     const count=action=>state.logs.filter(l=>l.resource==='advertisement'&&l.action===action&&day(l.createdAt)===date).length
     return {date,approved:count('approve'),rejected:count('reject')}
   })
   const active=approved.filter(a=>Date.parse(a.startTime)<=Date.now()&&(!a.endTime||Date.parse(a.endTime)>=Date.now()))
   const reasons=rejected.reduce((map,a)=>({...map,[a.reason||'未填写原因']:(map[a.reason||'未填写原因']||0)+1}),{})
-  return {pendingCount:pending.length,averageWaitingHours:pending.length?Math.round(pending.reduce((s,a)=>s+Math.max(0,(Date.now()-Date.parse(a.submittedAt))/3600000),0)/pending.length):0,approvalRate:approved.length+rejected.length?Math.round(100*approved.length/(approved.length+rejected.length)):null,processedThisWeek:dailyMetrics.reduce((s,d)=>s+d.approved+d.rejected,0),quoteTotal:rows.reduce((s,a)=>s+Number(a.amount||0),0),totalRevenue:null,impressions:null,clicks:null,currentOnlineStudents:null,activeAdsCount:active.length,activeLargeAds:active.filter(a=>a.type==='L').length,activeSmallAds:active.filter(a=>a.type==='S').length,rejectionReasons:Object.entries(reasons).map(([reason,count])=>({reason,count})),dailyMetrics}
+  const quoteTotals=Object.entries(rows.reduce((totals,a)=>{const currency=String(a.currency||state.system?.currency||'');return {...totals,[currency]:(totals[currency]||0)+Number(a.amount||0)}},{})).sort(([a],[b])=>a.localeCompare(b)).map(([currency,amount])=>({currency,amount}))
+  return {pendingCount:pending.length,averageWaitingHours:pending.length?Math.round(pending.reduce((s,a)=>s+Math.max(0,(Date.now()-Date.parse(a.submittedAt))/3600000),0)/pending.length):0,approvalRate:approved.length+rejected.length?Math.round(100*approved.length/(approved.length+rejected.length)):null,processedThisWeek:dailyMetrics.reduce((s,d)=>s+d.approved+d.rejected,0),quoteTotal:quoteTotals.length===1?quoteTotals[0].amount:null,quoteTotals,totalRevenue:null,impressions:null,clicks:null,currentOnlineStudents:null,activeAdsCount:active.length,activeLargeAds:active.filter(a=>a.type==='L').length,activeSmallAds:active.filter(a=>a.type==='S').length,rejectionReasons:Object.entries(reasons).map(([reason,count])=>({reason,count})),dailyMetrics}
 }

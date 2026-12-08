@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useSchoolDemo } from '../demo/DemoContext.jsx'
 import HoverQuickControl from './HoverQuickControl.jsx'
+import { formatCurrency, formatDate } from '../config/runtime.js'
 
 const options=[['all','全部'],['pending','待审批'],['approved','已批准'],['rejected','已驳回'],['withdrawn','已撤下']]
 const labels=Object.fromEntries(options)
 const priority={pending:0,rejected:1,approved:2,withdrawn:3}
 const actionLabels={approve:'批准投放',reject:'驳回',edit_reason:'修改驳回原因',undo_rejection:'撤销驳回',withdraw:'撤下广告',resubmit:'重新送审'}
 const allowedActions={pending:['reject','approve'],approved:['withdraw'],rejected:['edit_reason','undo_rejection'],withdrawn:['resubmit']}
-const formatDate=value=>value?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value)):'长期'
-
 export default function AdApprovalPanel({advertisements,initialAdID=null,onReviewDecision,statusFilter,onStatusFilterChange,showToast}) {
-  const {state,isDemo,history:loadHistory}=useSchoolDemo()
+  const {state,isDemo,history:loadHistory,runtime}=useSchoolDemo()
+  const date=value=>value?formatDate(value,runtime,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'},'zh-CN'):'长期'
+  const day=value=>value?formatDate(value,runtime,{month:'numeric',day:'numeric'},'zh-CN'):'长期'
   const [historyBusy,setHistoryBusy]=useState(false)
   const [query,setQuery]=useState(''),[sortBy,setSortBy]=useState('status'),[direction,setDirection]=useState('primary')
   const [selectedID,setSelectedID]=useState(initialAdID),[editor,setEditor]=useState(null),[reason,setReason]=useState('')
@@ -55,7 +56,7 @@ export default function AdApprovalPanel({advertisements,initialAdID=null,onRevie
           <select aria-label="排序方向" value={direction} onChange={e=>setDirection(e.target.value)}><option value="primary">正序</option><option value="secondary">倒序</option></select>
         </div></div>
         <div className="approval-list-scroll">{rows.map(a=><button key={a.adID} type="button" className={`approval-list-item ${selected?.adID===a.adID?'selected':''}`} onClick={()=>select(a.adID)}>
-          <span className="shop-category-tile" aria-hidden="true">{a.shopName.slice(0,1)}</span><span className="approval-list-copy"><strong>{a.shopName}</strong><span>{a.type==='L'?'首页横幅':'方形卡片'} · {formatDate(a.startTime).split(' ')[0]}</span><small>AD-{a.adID} · {formatDate(a.submittedAt)}</small></span><span className={`review-status ${a.status}`}>{labels[a.status]}</span>
+          <span className="shop-category-tile" aria-hidden="true">{a.shopName.slice(0,1)}</span><span className="approval-list-copy"><strong>{a.shopName}</strong><span>{a.type==='L'?'首页横幅':'方形卡片'} · {day(a.startTime)}</span><small>AD-{a.adID} · {date(a.submittedAt)}</small></span><span className={`review-status ${a.status}`}>{labels[a.status]}</span>
         </button>)}{!rows.length&&<div className="approval-empty-state"><strong>没有符合条件的广告</strong><p>试试切换状态或清空搜索。</p></div>}</div>
       </section>
       <section className="approval-detail-panel" aria-live="polite">
@@ -64,11 +65,11 @@ export default function AdApprovalPanel({advertisements,initialAdID=null,onRevie
           <figure className={`ad-creative-preview ${selected.type==='L'?'large':'small'}`} aria-label="广告素材">{isDemo?<div className="creative-copy"><strong>{selected.packageName}</strong><small>DEMO · 素材占位</small></div>:<a href={selected.img} target="_blank" rel="noreferrer" aria-label="打开原始广告素材"><img src={selected.img} alt={`${selected.shopName}的广告素材`} /></a>}</figure>
           <dl className="review-facts">
             <div><dt>投放位置</dt><dd>{selected.type==='L'?'首页横幅 · 3:1':'方形卡片 · 1:1'}</dd></div>
-            <div><dt>投放周期</dt><dd>{formatDate(selected.startTime)} — {formatDate(selected.endTime)}</dd></div>
-            <div><dt>报价</dt><dd className="detail-price">{selected.amount===null?'未报价':`¥${Number(selected.amount).toLocaleString()}`}<small>付款尚未接入</small></dd></div>
+            <div><dt>投放周期</dt><dd>{date(selected.startTime)} — {date(selected.endTime)}</dd></div>
+            <div><dt>报价</dt><dd className="detail-price">{formatCurrency(selected.amount,runtime,'zh-CN',selected.currency)}<small>付款尚未接入</small></dd></div>
           </dl>
           {selected.reason&&<div className={`review-history ${selected.status}`}><span>{selected.status==='withdrawn'?'撤下原因':'驳回原因'}</span><strong>{selected.reason}</strong></div>}
-          <details className="review-secondary-details"><summary>申请信息与操作记录</summary>{!isDemo&&<button type="button" className="quiet-action" disabled={historyBusy} onClick={async()=>{setHistoryBusy(true);try{await loadHistory('advertisements',selected.adID)}catch(e){showToast(e.message,'warning')}finally{setHistoryBusy(false)}}}>{historyBusy?'正在读取…':'读取操作记录'}</button>}<dl><div><dt>报价单</dt><dd>{selected.orderNumber||'未关联'}</dd></div><div><dt>首次提交</dt><dd>{formatDate(selected.submittedAt)}</dd></div><div><dt>促销引用</dt><dd>SALE-{selected.saleID}</dd></div><div><dt>素材地址</dt><dd className="creative-source">{selected.img}</dd></div></dl><div className="review-audit-list">{history.map(l=><p key={l.logID}><span>{actionLabels[l.action]||l.action}</span><time>{formatDate(l.createdAt)}</time></p>)}{!history.length&&<p>{isDemo?'尚无演示操作记录':'点击读取操作记录'}</p>}</div></details>
+          <details className="review-secondary-details"><summary>申请信息与操作记录</summary>{!isDemo&&<button type="button" className="quiet-action" disabled={historyBusy} onClick={async()=>{setHistoryBusy(true);try{await loadHistory('advertisements',selected.adID)}catch(e){showToast(e.message,'warning')}finally{setHistoryBusy(false)}}}>{historyBusy?'正在读取…':'读取操作记录'}</button>}<dl><div><dt>报价单</dt><dd>{selected.orderNumber||'未关联'}</dd></div><div><dt>首次提交</dt><dd>{date(selected.submittedAt)}</dd></div><div><dt>促销引用</dt><dd>SALE-{selected.saleID}</dd></div><div><dt>素材地址</dt><dd className="creative-source">{selected.img}</dd></div></dl><div className="review-audit-list">{history.map(l=><p key={l.logID}><span>{actionLabels[l.action]||l.action}</span><time>{date(l.createdAt)}</time></p>)}{!history.length&&<p>{isDemo?'尚无演示操作记录':'点击读取操作记录'}</p>}</div></details>
           <div className="review-decision-bar">
             {editor?<div className="review-reason-form"><label>{editor==='withdraw'?'撤下原因（必填）':editor==='edit_reason'?'驳回原因':'驳回原因（选填）'}<textarea aria-label="审核原因" rows={2} maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)} placeholder="填写可供商户改进或核对的原因" /></label><div className="approval-actions"><button className="quiet-action" onClick={()=>setEditor(null)}>取消</button><button className="confirm-reject-action" disabled={editor==='withdraw'&&!reason.trim()} onClick={()=>commit(editor)}>{editor==='edit_reason'?'保存原因':actionLabels[editor]}</button></div></div>:<><span className="review-decision-hint">{selected.status==='pending'?'核对素材与时间后处理':selected.status==='withdrawn'?'重新送审后需再次审批':'操作将保留在审核记录中'}</span><div className="approval-actions">{allowedActions[selected.status].map(action=><button key={action} type="button" className={['approve','resubmit'].includes(action)?'primary-approve-action':'quiet-action'} onClick={()=>act(action)}>{actionLabels[action]}</button>)}</div></>}
           </div>

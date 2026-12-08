@@ -8,10 +8,12 @@ import HoverQuickControl from './HoverQuickControl.jsx'
 import SlidingSelection from './SlidingSelection.jsx'
 
 import CampusMapPanel from './CampusMapPanel.jsx'
+import SchoolSetupPanel from '../features/schoolSetup/SchoolSetupPanel.jsx'
 
 const StableNoticePanel = memo(NoticeDemoPanel)
 const StableAdPanel = memo(AdApprovalPanel)
 const StableSchedulePanel = memo(ScheduleDemoPanel)
+const StableSchoolSetupPanel = memo(SchoolSetupPanel)
 
 const consoleModules = [
   { id:'map',icon:'map',label:'校园地图',description:'万卷图上传、合并与发布',shortcuts:[['upload','上传地图'],['history','版本记录']] },
@@ -19,6 +21,7 @@ const consoleModules = [
   { id:'ads',icon:'ads',label:'广告审批',description:'审核与撤下投放',shortcuts:[['pending','待审批'],['all','全部广告']] },
   { id:'timetable',icon:'timetable',label:'课表管理',description:'常规课表与整周覆盖',shortcuts:[['temporary','发布临时课表'],['history','版本与覆盖']] },
   { id:'calendar',icon:'calendar',label:'校历管理',description:'校历与临时安排',shortcuts:[['temporary','发布临时安排'],['history','版本记录']] },
+  { id:'setup',icon:'setup',label:'School setup',description:'Organization, students and server',shortcuts:[['organization','Organization'],['status','Server status']] },
 ]
 export default function OperationsPanel({activeModule='notice',onModuleChange,advertisements=[],onReviewDecision,requestedAdID}) {
   const {isDemo}=useSchoolDemo()
@@ -27,6 +30,7 @@ export default function OperationsPanel({activeModule='notice',onModuleChange,ad
   const [noticeKey,setNoticeKey]=useState(0)
   const [adStatusFilter,setAdStatusFilter]=useState('pending')
   const [scheduleModes,setScheduleModes]=useState({timetable:'base',calendar:'base'})
+  const [setupTab,setSetupTab]=useState('organization')
   const [visitedModules,setVisitedModules]=useState(()=>new Set([activeModule]))
   const railRef=useRef(null),toastTimer=useRef(null)
   useEffect(()=>()=>window.clearTimeout(toastTimer.current),[])
@@ -37,6 +41,7 @@ export default function OperationsPanel({activeModule='notice',onModuleChange,ad
   function shortcut(module,id){
     if(module==='notice'){setNoticeShortcut(id);setNoticeKey(k=>k+1)}
     else if(module==='ads')setAdStatusFilter(id)
+    else if(module==='setup')setSetupTab(id)
     else setScheduleModes(m=>({...m,[module]:id}))
     changeModule(module)
   }
@@ -59,6 +64,7 @@ export default function OperationsPanel({activeModule='notice',onModuleChange,ad
         {(visitedModules.has('ads')||activeModule==='ads')&&<div className={`switcher-pane ${activeModule==='ads'?'is-active':'is-inactive'}`} aria-hidden={activeModule!=='ads'} inert={activeModule!=='ads'}><StableAdPanel key={requestedAdID||'ads'} initialAdID={requestedAdID} advertisements={advertisements} onReviewDecision={onReviewDecision} statusFilter={adStatusFilter} onStatusFilterChange={setAdStatusFilter} showToast={showToast} /></div>}
         {(visitedModules.has('timetable')||activeModule==='timetable')&&<div className={`switcher-pane ${activeModule==='timetable'?'is-active':'is-inactive'}`} aria-hidden={activeModule!=='timetable'} inert={activeModule!=='timetable'}><StableSchedulePanel kind="timetable" mode={scheduleModes.timetable} onModeChange={changeTimetableMode} showToast={showToast} /></div>}
         {(visitedModules.has('calendar')||activeModule==='calendar')&&<div className={`switcher-pane ${activeModule==='calendar'?'is-active':'is-inactive'}`} aria-hidden={activeModule!=='calendar'} inert={activeModule!=='calendar'}><StableSchedulePanel kind="calendar" mode={scheduleModes.calendar} onModeChange={changeCalendarMode} showToast={showToast} /></div>}
+        {(visitedModules.has('setup')||activeModule==='setup')&&<div className={`switcher-pane ${activeModule==='setup'?'is-active':'is-inactive'}`} aria-hidden={activeModule!=='setup'} inert={activeModule!=='setup'}><StableSchoolSetupPanel key={setupTab} initialTab={setupTab} /></div>}
       </div>
     </section>
   </>

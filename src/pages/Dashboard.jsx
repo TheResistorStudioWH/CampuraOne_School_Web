@@ -6,6 +6,7 @@ import DashboardPanel from '../components/DashboardPanel.jsx'
 import OperationsPanel from '../components/OperationsPanel.jsx'
 import AccountMenu from '../components/AccountMenu.jsx'
 import AccountDemoDialog from '../components/AccountDemoDialog.jsx'
+import { currentHour } from '../config/runtime.js'
 
 const StableDashboardPanel = memo(DashboardPanel)
 const StableOperationsPanel = memo(OperationsPanel)
@@ -15,7 +16,7 @@ function Dashboard({ onLogout }) {
   const [consoleVisited, setConsoleVisited] = useState(false)
   const [requestedAdID, setRequestedAdID] = useState(null)
   const [activeConsoleModule, setActiveConsoleModule] = useState('notice')
-  const { state, execute, isDemo, refresh, busy, refreshing } = useSchoolDemo()
+  const { state, execute, isDemo, refresh, busy, refreshing, runtime } = useSchoolDemo()
   const school = { name: state.profile.schoolName, logo: state.profile.schoolLogo, adminName: state.profile.adminName || '学校管理员' }
   const [accountPage, setAccountPage] = useState(null)
   const advertisements = useMemo(
@@ -26,8 +27,7 @@ function Dashboard({ onLogout }) {
     () => isDemo ? dashboardAdStats(state) : dashboardStats(state.dashboard),
     [state, isDemo],
   )
-  const currentHour = new Date().getHours()
-  const greeting = getGreeting(currentHour)
+  const greeting = getGreeting(currentHour(runtime))
   const handleReviewDecision = useCallback((adID, action, reason = '') => {
     const ad = state.advertisements.find(a => a.adID === adID)
     return execute('advertisements', 'POST', { id: adID, version: ad.version, action, reason })

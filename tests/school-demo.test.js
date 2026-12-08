@@ -47,7 +47,7 @@ test('temporary timetable replaces selected weeks, cancel and restore preserve o
 })
 test('calendar arrangement produces a full upload version and restore uses semester version',()=>{
   let s=createDemoState();const original=s.fileContents['calendar:1']
-  const text=appendCalendarEvent(original,{title:'临时安排',start:'2026-10-09T09:00',end:'2026-10-09T10:00'})
+  const text=appendCalendarEvent(original,{title:'临时安排',start:'2026-10-09T09:00',end:'2026-10-09T10:00'},s.system.timezone)
   assert.ok(text.includes('UID:demo-opening'));assert.ok(text.includes('SUMMARY:临时安排'))
   s=command(s,'calendar',{semesterID:1,version:1,action:'upload',file:{name:'安排.ics',size:text.length,text}}).state
   assert.equal(s.semesters[0].calendarVersionID,2)
@@ -65,6 +65,7 @@ test('metrics use operation counts, quote total and unavailable nulls',()=>{
   assert.equal(dashboardAdStats(s).processedThisWeek,before.processedThisWeek+1)
   assert.equal(before.totalRevenue,null);assert.equal(before.impressions,null);assert.equal(before.currentOnlineStudents,null)
   assert.equal(before.quoteTotal,3430)
+  assert.deepEqual(before.quoteTotals,[{currency:'PHP',amount:3430}])
 })
 test('temporary file rejects two source weeks',()=>{
   const event=date=>`BEGIN:VEVENT\nUID:${date}\nSUMMARY:test\nDTSTART:${date}T090000\nDTEND:${date}T100000\nEND:VEVENT`

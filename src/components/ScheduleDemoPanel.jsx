@@ -3,9 +3,10 @@ import FileImport from './FileImport.jsx'
 import SlidingSelection from './SlidingSelection.jsx'
 import { useSchoolDemo } from '../demo/DemoContext.jsx'
 import { appendCalendarEvent, downloadICS, scopeKey, scopeLabel } from '../demo/schoolDemo.js'
+import { formatDate } from '../config/runtime.js'
 
 export default function ScheduleDemoPanel({ kind, mode, onModeChange, showToast }) {
-  const { state, execute, isDemo, original } = useSchoolDemo()
+  const { state, execute, isDemo, original, runtime } = useSchoolDemo()
   const directory=state.directory
   const segmentsRef = useRef(null)
   const [semesterID, setSemesterID] = useState(state.semesters[0]?.semesterID||0)
@@ -42,7 +43,7 @@ export default function ScheduleDemoPanel({ kind, mode, onModeChange, showToast 
       if (!activeVersionID) throw new Error('请先上传本学期校历，再添加临时安排。')
       if (f.start.slice(0,10) < term.startDate || f.end.slice(0,10) > term.endDate) throw new Error('安排需在所选学期内。')
       const source=versions.find(v=>v.versionID===activeVersionID)
-      const text = appendCalendarEvent(await original('calendar',source), f)
+      const text = appendCalendarEvent(await original('calendar',source), f, runtime.timezone)
       if (await run({ action: 'upload', file: isDemo ? { name:'含临时安排的校历.ics',size:new Blob([text]).size,text } : new File([text],'含临时安排的校历.ics',{type:'text/calendar'}) })) form.reset()
     } catch (error) { showToast(error.message, 'warning') }
     finally { setBusy(false) }
@@ -84,7 +85,7 @@ export default function ScheduleDemoPanel({ kind, mode, onModeChange, showToast 
       {mode === 'history' && <section className="schedule-history" aria-labelledby={`${kind}-history-title`}>
         <div className="schedule-section-label"><h3 id={`${kind}-history-title`}>{isTable ? '版本与整周覆盖' : '校历版本'}</h3><span>{versions.length} 个版本</span></div>
         {isTable && <div className="schedule-override-actions"><p>{overrideCount ? `当前有 ${overrideCount} 周使用临时课表` : '当前没有临时覆盖'}</p><button type="button" className="quiet-action" disabled={!weeks.length || !table} onClick={async () => { if (await run({ action:'cancel_temporary', weeks })) setWeeks([]) }}>撤销所选周覆盖{weeks.length ? `（${weeks.length}）` : ''}</button></div>}
-        <div className="demo-record-list">{versions.map(v => <div className="schedule-version-row" key={v.versionID}><span className="schedule-version-icon"><ScheduleIcon name={v.kind === 'temporary' ? 'clock' : 'document'} /></span><div className="schedule-version-copy"><strong>{v.originalName}</strong><small>{v.kind === 'temporary' ? '临时覆盖' : '常规版本'} · {new Date(v.createdAt).toLocaleDateString('zh-CN')}</small></div>{activeVersionID === v.versionID && <span className="schedule-version-active">使用中</span>}<div className="demo-row-actions"><button type="button" onClick={()=>download(v)}><ScheduleIcon name="download" />下载</button>{v.kind !== 'temporary' && <button type="button" disabled={activeVersionID === v.versionID} onClick={()=>run({ action:isTable?'restore_base':'restore', versionID:v.versionID })}><ScheduleIcon name="restore" />{activeVersionID === v.versionID ? '当前版本' : '恢复此版本'}</button>}</div></div>)}{!versions.length && <div className="schedule-empty"><ScheduleIcon name="document" /><strong>尚无版本记录</strong><p>{isTable ? '发布常规课表后可在这里下载或恢复。' : '上传校历后可在这里下载或恢复。'}</p></div>}</div>
+        <div className="demo-record-list">{versions.map(v => <div className="schedule-version-row" key={v.versionID}><span className="schedule-version-icon"><ScheduleIcon name={v.kind === 'temporary' ? 'clock' : 'document'} /></span><div className="schedule-version-copy"><strong>{v.originalName}</strong><small>{v.kind === 'temporary' ? '临时覆盖' : '常规版本'} · {formatDate(v.createdAt, runtime, { dateStyle: 'medium' }, 'zh-CN')}</small></div>{activeVersionID === v.versionID && <span className="schedule-version-active">使用中</span>}<div className="demo-row-actions"><button type="button" onClick={()=>download(v)}><ScheduleIcon name="download" />下载</button>{v.kind !== 'temporary' && <button type="button" disabled={activeVersionID === v.versionID} onClick={()=>run({ action:isTable?'restore_base':'restore', versionID:v.versionID })}><ScheduleIcon name="restore" />{activeVersionID === v.versionID ? '当前版本' : '恢复此版本'}</button>}</div></div>)}{!versions.length && <div className="schedule-empty"><ScheduleIcon name="document" /><strong>尚无版本记录</strong><p>{isTable ? '发布常规课表后可在这里下载或恢复。' : '上传校历后可在这里下载或恢复。'}</p></div>}</div>
       </section>}
     </div>
     <details className="demo-term-editor"><summary><span><ScheduleIcon name="settings" />学期设置</span><ScheduleIcon name="chevron" /></summary><SemesterEditor showToast={showToast} /></details>

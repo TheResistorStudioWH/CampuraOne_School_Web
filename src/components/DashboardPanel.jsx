@@ -3,6 +3,7 @@ import { noticeStatus, scopeLabel } from '../demo/schoolDemo.js'
 import { parseIcs } from '../data/utils/parseIcs.js'
 import plusIcon from '../assets/icons/plus.png'
 import DashboardMapPreview from './DashboardMapPreview.jsx'
+import { dateKey, formatCurrency, formatDate } from '../config/runtime.js'
 
 const statusLabels = {
     pending: '待审批',
@@ -12,8 +13,9 @@ const statusLabels = {
 }
 
 function DashboardPanel({ advertisements, adStats, onOpenConsole, active }) {
-    const { state, isDemo } = useSchoolDemo()
-    const currentTerm = state.semesters.filter(t => t.startDate <= new Date().toISOString().slice(0,10)).sort((a,b)=>b.startDate.localeCompare(a.startDate))[0]
+    const { state, isDemo, runtime } = useSchoolDemo()
+    const todayKey = dateKey(new Date(), runtime)
+    const currentTerm = state.semesters.filter(t => t.startDate <= todayKey).sort((a,b)=>b.startDate.localeCompare(a.startDate))[0]
     const table = isDemo ? state.timetables.find(t => t.semesterID === currentTerm?.semesterID) : state.dashboard.timetable
     const timetableCourses = isDemo ? parseIcs(state.fileContents[`timetable:${table?.baseVersionID}`]).slice(0, 5) : (state.dashboard.timetable?.events||[]).map(e=>({id:e.uid,title:e.title,date:e.startTime.slice(0,10),weekday:'',timeText:`${e.startTime.slice(11,16)}–${e.endTime.slice(11,16)}`,teacher:e.location||'—'}))
     const calendarEvents = isDemo ? parseIcs(state.fileContents[`calendar:${currentTerm?.calendarVersionID}`]).slice(0,5).map(e=>({id:e.id,title:e.title,time:`${e.date} · ${e.timeText}`})) : state.dashboard.calendarEvents.map(e=>({id:e.uid,title:e.title,time:`${e.startTime.slice(0,10)} · ${e.startTime.slice(11,16)}–${e.endTime.slice(11,16)}`}))
@@ -42,7 +44,7 @@ function DashboardPanel({ advertisements, adStats, onOpenConsole, active }) {
             <section className="dashboard-grid">
                 <article className="info-card hero-card">
                     <p className="eyebrow">今日信息</p>
-                    <h2>{new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date())}</h2>
+                    <h2>{formatDate(new Date(), runtime, { year: 'numeric', month: 'long', day: 'numeric' }, 'zh-CN')}</h2>
                     <p>{isDemo?'演示工作台':'学校工作台'} · 当前有 {adStats.pendingCount} 条广告等待审批</p>
                 </article>
 
@@ -227,14 +229,14 @@ function DashboardPanel({ advertisements, adStats, onOpenConsole, active }) {
                                     <span className="ad-meta placement" title={item.type === 'L' ? '首页横幅' : '方形卡片'} aria-label={item.type === 'L' ? '首页横幅' : '方形卡片'}>
                                         <AdMetadataIcon kind={item.type === 'L' ? 'banner' : 'square'} />
                                     </span>
-                                    <span className="ad-meta price" title={`报价 ¥${item.order?.price}`} aria-label={`报价 ${item.order?.price} 元`}>
-                                        <AdMetadataIcon kind="price" /><span>{item.order?.price}</span>
+                                    <span className="ad-meta price" title={`报价 ${formatCurrency(item.order?.price, runtime, 'zh-CN', item.currency)}`} aria-label={`报价 ${formatCurrency(item.order?.price, runtime, 'zh-CN', item.currency)}`}>
+                                        <AdMetadataIcon kind="price" /><span>{formatCurrency(item.order?.price, runtime, 'zh-CN', item.currency)}</span>
                                     </span>
                                     <span className="ad-meta waiting" title={`已等待 ${formatRelativeWaiting(item.review?.submittedAt)}`} aria-label={`已等待 ${formatRelativeWaiting(item.review?.submittedAt)}`}>
                                         <AdMetadataIcon kind="clock" /><span>{formatRelativeWaiting(item.review?.submittedAt)}</span>
                                     </span>
-                                    <span className="ad-meta period" title="投放日期" aria-label={`投放 ${formatShortDate(item.startTime)}至${formatShortDate(item.endTime)}`}>
-                                        <AdMetadataIcon kind="calendar" /><span>{formatShortDate(item.startTime)}–{formatShortDate(item.endTime)}</span>
+                                    <span className="ad-meta period" title="投放日期" aria-label={`投放 ${formatShortDate(item.startTime, runtime)}至${formatShortDate(item.endTime, runtime)}`}>
+                                        <AdMetadataIcon kind="calendar" /><span>{formatShortDate(item.startTime, runtime)}–{formatShortDate(item.endTime, runtime)}</span>
                                     </span>
                                 </span>
                             </button>
@@ -265,7 +267,9 @@ function DashboardPanel({ advertisements, adStats, onOpenConsole, active }) {
             <section className="ad-commercial-grid">
                 <article className="info-card revenue-card ad-revenue-card">
                     <p className="eyebrow">广告报价总额</p>
-                    <h2>¥{adStats.quoteTotal.toLocaleString()}</h2>
+                    <h2>{adStats.quoteTotals.length
+                        ? adStats.quoteTotals.map(total => formatCurrency(total.amount, { ...runtime, currency: total.currency }, 'zh-CN')).join(' + ')
+                        : formatCurrency(null, runtime, 'zh-CN')}</h2>
                     <p>共 {advertisements.length} 笔{isDemo?'演示':''}报价 · 付款与到账尚未接入。</p>
                 </article>
 
@@ -311,8 +315,8 @@ function DashboardPanel({ advertisements, adStats, onOpenConsole, active }) {
                                 <td>{advertisement.mainShop?.shopName}</td>
                                 <td className="table-long-copy" title={advertisement.saleEvent?.saleRule}>{advertisement.saleEvent?.saleRule}</td>
                                 <td>{advertisement.order?.orderID}</td>
-                                <td>¥{advertisement.order?.price}</td>
-                                <td>{formatDate(advertisement.startTime)} — {formatDate(advertisement.endTime)}</td>
+                                <td>{formatCurrency(advertisement.order?.price, runtime, 'zh-CN', advertisement.currency)}</td>
+                                <td>{formatTableDate(advertisement.startTime, runtime)} — {formatTableDate(advertisement.endTime, runtime)}</td>
                                 <td>{advertisement.type === 'L' ? 'L · 横幅' : 'S · 方形'}</td>
                                 <td>
                                     <span className={`review-status ${advertisement.status}`}>
@@ -349,18 +353,12 @@ function KpiCard({ label, value, unit, tone, note }) {
     )
 }
 
-function formatDate(value) {
-    if (!value) return '长期'
-
-    return new Intl.DateTimeFormat('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date(value))
+function formatTableDate(value, runtime) {
+    return value ? formatDate(value, runtime, { year:'numeric', month:'2-digit', day:'2-digit' }, 'zh-CN') : '长期'
 }
 
-function formatShortDate(value) {
-    return value ? new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(new Date(value)) : '长期'
+function formatShortDate(value, runtime) {
+    return value ? formatDate(value, runtime, { month:'numeric', day:'numeric' }, 'zh-CN') : '长期'
 }
 
 function formatRelativeWaiting(value) {
