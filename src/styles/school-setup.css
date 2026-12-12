@@ -1,30 +1,3 @@
-.module-icon.setup {
-  border: 1.7px solid currentColor;
-  border-radius: 4px;
-}
-
-.module-icon.setup::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 5px;
-  height: 1.7px;
-  background: currentColor;
-}
-
-.module-icon.setup::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 8px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 5px 0 0 currentColor;
-}
-
 .school-setup {
   display: grid;
   gap: 16px;
@@ -37,6 +10,8 @@
 
 .school-setup-heading .quiet-action {
   margin: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
 }
 
 .school-setup-tabs {
@@ -62,7 +37,7 @@
 }
 
 .school-setup-tabs button.active {
-  color: var(--ui-blue);
+  color: var(--accent);
   background: var(--ui-surface);
   box-shadow: var(--ui-elevation-1);
 }
@@ -382,8 +357,8 @@
 .school-setup-features li {
   padding: 7px 10px;
   border-radius: 999px;
-  color: var(--ui-blue);
-  background: var(--ui-blue-soft);
+  color: var(--accent);
+  background: var(--accent-soft);
   font-size: 12px;
   font-weight: 600;
 }
@@ -416,3 +391,19 @@
     flex: 1 1 50%;
   }
 }
+.school-setup-card { border-radius:var(--ui-card-radius); border:1px solid var(--ui-line); background:var(--ui-surface); }
+.school-setup-heading { margin:0; }
+.school-setup-tabs { background:var(--ui-group); border-radius:24px; }
+.school-setup-tabs button { border-radius:20px; min-height:38px; font-size:14px; }
+.school-setup-panel, .school-setup-grid { min-width:0; }
+.school-setup-card, .school-setup-records { overflow-wrap:anywhere; }
+.school-setup-form :is(input, select, textarea) { border-color:var(--field-line); }
+@media (max-width:560px) {
+  .school-setup-tabs button { flex:1 1 44%; }
+}
+.school-setup-stack { grid-template-columns: minmax(0, 1fr); }
+.school-setup-table-wrap table { min-width: 630px; }
+.school-setup-grid { align-items: stretch; }
+.school-setup-grid .school-setup-card { display: flex; flex-direction: column; }
+.school-setup-grid .school-setup-form { flex: 1; align-content: end; }
+.school-setup-pagination { flex-wrap: wrap; }

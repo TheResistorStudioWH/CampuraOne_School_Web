@@ -1,3 +1,4 @@
+import { translateUi } from "../localization.js"
 import { useId } from "react";
 import "../styles/campus-map.css";
 
@@ -60,7 +61,7 @@ export default function CampusMiniMap({
       viewBox={`0 0 ${canvasWidth} 300`}
       className="camap-preview"
       role="img"
-      aria-label="校园地图平面预览"
+      aria-label={translateUi("校园地图平面预览")}
     >
       <defs>
         <pattern id={gridId} width="20" height="20" patternUnits="userSpaceOnUse">
@@ -133,7 +134,7 @@ export default function CampusMiniMap({
           fontSize="12"
           className="camap-map-empty"
         >
-          尚无地标
+          {translateUi("尚无地标")}
         </text>
       )}
     </svg>

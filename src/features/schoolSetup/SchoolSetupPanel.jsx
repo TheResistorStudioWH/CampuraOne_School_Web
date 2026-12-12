@@ -1,3 +1,4 @@
+import { translateUi } from '../../localization.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSchoolDemo } from '../../demo/DemoContext.jsx'
 import { formatDate } from '../../config/runtime.js'
@@ -17,10 +18,10 @@ import {
 } from './validation.js'
 
 const tabs = [
-  ['organization', 'Organization'],
-  ['students', 'Students'],
-  ['accounts', 'Accounts'],
-  ['status', 'Server status'],
+  ['organization', translateUi('组织架构')],
+  ['students', translateUi('学生')],
+  ['accounts', translateUi('账号列表')],
+  ['status', translateUi('服务器状态')],
 ]
 
 const emptyDirectory = { campuses: [], compounds: [], departments: [], classes: [] }
@@ -29,7 +30,7 @@ const pageSize = 20
 function useRequest() {
   const pending = useRef(false)
   return useCallback(async (operation) => {
-    if (pending.current) throw new Error('Another request is still running.')
+    if (pending.current) throw new Error(translateUi('上一个请求正在处理中。'))
     pending.current = true
     try {
       return await operation()
@@ -92,15 +93,14 @@ export default function SchoolSetupPanel({ initialTab = 'organization' }) {
     <section className="school-setup" aria-labelledby="school-setup-heading">
       <header className="module-heading-row school-setup-heading">
         <div>
-          <p className="eyebrow">Self-service administration</p>
-          <h2 id="school-setup-heading">School setup</h2>
+          <h2 id="school-setup-heading">{translateUi('学校设置')}</h2>
         </div>
         <button type="button" className="quiet-action" onClick={refresh} disabled={loading}>
-          Refresh
+          {translateUi('刷新')}
         </button>
       </header>
 
-      <div className="school-setup-tabs" role="tablist" aria-label="School setup sections">
+      <div className="school-setup-tabs" role="tablist" aria-label={translateUi('学校设置分区')}>
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -131,7 +131,7 @@ export default function SchoolSetupPanel({ initialTab = 'organization' }) {
         aria-labelledby={`school-setup-tab-${activeTab}`}
       >
         {loading || !initialReady ? (
-          <div className="school-setup-loading" role="status" aria-label="Loading school setup">
+          <div className="school-setup-loading" role="status" aria-label={translateUi('正在读取学校设置')}>
             <span />
             <span />
             <span />
@@ -204,14 +204,14 @@ function OrganizationSection({ directory, onChanged, onError }) {
   return (
     <div className="school-setup-grid">
       <section className="school-setup-card">
-        <h3>Campuses</h3>
+        <h3>{translateUi('校区')}</h3>
         <RecordList
-          empty="No campuses configured."
+          empty={translateUi('暂无校区。')}
           rows={directory.campuses.map((item) => ({
             key: item.areaID,
             title: item.areaName,
-            detail: item.areaAddress?.join(' · ') || 'No address',
-            action: 'Edit',
+            detail: item.areaAddress?.join(' · ') || translateUi('未填写地址'),
+            action: translateUi('编辑'),
             onAction: () => setCampus({
               areaID: String(item.areaID),
               areaName: item.areaName,
@@ -228,12 +228,12 @@ function OrganizationSection({ directory, onChanged, onError }) {
               areaName: campus.areaName,
               areaAddress: addressLines(campus.areaAddress),
             },
-            campus.areaID ? 'Campus updated.' : 'Campus created.',
+            campus.areaID ? translateUi('校区已更新。') : translateUi('校区已添加。'),
             () => setCampus({ areaID: '', areaName: '', areaAddress: '' }),
           )
         }}>
-          <label>
-            Campus name
+          <label className="full-row">
+            {translateUi('校区名称')}
             <input
               value={campus.areaName}
               maxLength={100}
@@ -241,34 +241,34 @@ function OrganizationSection({ directory, onChanged, onError }) {
             />
           </label>
           <label className="full-row">
-            Address lines
+            {translateUi('地址（每行一段）')}
             <textarea
               value={campus.areaAddress}
               rows={3}
               onChange={(event) => setCampus({ ...campus, areaAddress: event.target.value })}
             />
           </label>
-          <div className="school-setup-actions">
+          <div className="school-setup-actions full-row">
             {campus.areaID && (
               <button type="button" className="quiet-action" onClick={() => setCampus({ areaID: '', areaName: '', areaAddress: '' })}>
-                Cancel edit
+                {translateUi('取消编辑')}
               </button>
             )}
             <button type="submit" className="primary-action" disabled={pending}>
-              {campus.areaID ? 'Save campus' : 'Add campus'}
+              {campus.areaID ? translateUi('保存校区') : translateUi('添加校区')}
             </button>
           </div>
         </form>
       </section>
 
       <section className="school-setup-card">
-        <h3>Compounds</h3>
+        <h3>{translateUi('学院')}</h3>
         <RecordList
-          empty="No compounds configured."
+          empty={translateUi('暂无学院。')}
           rows={directory.compounds.map((item) => ({
             key: item.compoundID,
             title: item.compoundName,
-            action: 'Edit',
+            action: translateUi('编辑'),
             onAction: () => setCompound({ compoundID: String(item.compoundID), compoundName: item.compoundName }),
           }))}
         />
@@ -280,35 +280,35 @@ function OrganizationSection({ directory, onChanged, onError }) {
               ...(compound.compoundID ? { compoundID: Number(compound.compoundID) } : {}),
               compoundName: compound.compoundName,
             },
-            compound.compoundID ? 'Compound updated.' : 'Compound created.',
+            compound.compoundID ? translateUi('学院已更新。') : translateUi('学院已添加。'),
             () => setCompound({ compoundID: '', compoundName: '' }),
           )
         }}>
           <label className="full-row">
-            Compound name
+            {translateUi('学院名称')}
             <input
               value={compound.compoundName}
               maxLength={100}
               onChange={(event) => setCompound({ ...compound, compoundName: event.target.value })}
             />
           </label>
-          <div className="school-setup-actions">
+          <div className="school-setup-actions full-row">
             <button type="submit" className="primary-action" disabled={pending}>
-              {compound.compoundID ? 'Save compound' : 'Add compound'}
+              {compound.compoundID ? translateUi('保存学院') : translateUi('添加学院')}
             </button>
           </div>
         </form>
       </section>
 
       <section className="school-setup-card">
-        <h3>Departments</h3>
+        <h3>{translateUi('院系')}</h3>
         <RecordList
-          empty="No departments configured."
+          empty={translateUi('暂无院系。')}
           rows={directory.departments.map((item) => ({
             key: item.departmentID,
             title: item.departmentName,
             detail: directory.compounds.find((compoundItem) => compoundItem.compoundID === item.compoundID)?.compoundName,
-            action: 'Edit',
+            action: translateUi('编辑'),
             onAction: () => setDepartment({
               departmentID: String(item.departmentID),
               compoundID: String(item.compoundID),
@@ -325,25 +325,25 @@ function OrganizationSection({ directory, onChanged, onError }) {
               compoundID: Number(department.compoundID),
               departmentName: department.departmentName,
             },
-            department.departmentID ? 'Department updated.' : 'Department created.',
+            department.departmentID ? translateUi('院系已更新。') : translateUi('院系已添加。'),
             () => setDepartment({ departmentID: '', compoundID: '', departmentName: '' }),
           )
         }}>
           <label>
-            Compound
+            {translateUi('学院')}
             <select
               value={department.compoundID}
               disabled={Boolean(department.departmentID)}
               onChange={(event) => setDepartment({ ...department, compoundID: event.target.value })}
             >
-              <option value="">Choose compound</option>
+              <option value="">{translateUi('选择学院')}</option>
               {directory.compounds.map((item) => (
                 <option key={item.compoundID} value={item.compoundID}>{item.compoundName}</option>
               ))}
             </select>
           </label>
           <label>
-            Department name
+            {translateUi('院系名称')}
             <input
               value={department.departmentName}
               maxLength={100}
@@ -352,25 +352,25 @@ function OrganizationSection({ directory, onChanged, onError }) {
           </label>
           <div className="school-setup-actions full-row">
             <button type="submit" className="primary-action" disabled={pending}>
-              {department.departmentID ? 'Save department' : 'Add department'}
+              {department.departmentID ? translateUi('保存院系') : translateUi('添加院系')}
             </button>
           </div>
         </form>
       </section>
 
       <section className="school-setup-card">
-        <h3>Classes</h3>
+        <h3>{translateUi('班级')}</h3>
         <RecordList
-          empty="No classes configured."
+          empty={translateUi('暂无班级。')}
           rows={directory.classes.map((item) => ({
             key: scopeKey(item),
-            title: `Class ${item.classID}`,
+            title: translateUi('{1} 班', item.classID),
             detail: scopeLabel(item, directory),
-            action: 'Delete',
+            action: translateUi('删除'),
             onAction: () => submit(
               'delete_class',
               item,
-              'Class deleted.',
+              translateUi('班级已删除。'),
               () => {},
             ),
           }))}
@@ -384,44 +384,44 @@ function OrganizationSection({ directory, onChanged, onError }) {
               departmentID: Number(newClass.departmentID),
               classID: Number(newClass.classID),
             },
-            'Class created.',
+            translateUi('班级已添加。'),
             () => setNewClass({ compoundID: '', departmentID: '', classID: '' }),
           )
         }}>
           <label>
-            Compound
+            {translateUi('学院')}
             <select
               value={newClass.compoundID}
               onChange={(event) => setNewClass({ ...newClass, compoundID: event.target.value, departmentID: '' })}
             >
-              <option value="">Choose compound</option>
+              <option value="">{translateUi('选择学院')}</option>
               {directory.compounds.map((item) => (
                 <option key={item.compoundID} value={item.compoundID}>{item.compoundName}</option>
               ))}
             </select>
           </label>
           <label>
-            Department
+            {translateUi('院系')}
             <select
               value={newClass.departmentID}
               onChange={(event) => setNewClass({ ...newClass, departmentID: event.target.value })}
             >
-              <option value="">Choose department</option>
+              <option value="">{translateUi('选择院系')}</option>
               {departmentsForCompound.map((item) => (
                 <option key={item.departmentID} value={item.departmentID}>{item.departmentName}</option>
               ))}
             </select>
           </label>
           <label>
-            Class ID
+            {translateUi('班级编号')}
             <input
               inputMode="numeric"
               value={newClass.classID}
               onChange={(event) => setNewClass({ ...newClass, classID: event.target.value })}
             />
           </label>
-          <div className="school-setup-actions">
-            <button type="submit" className="primary-action" disabled={pending}>Add class</button>
+          <div className="school-setup-actions full-row">
+            <button type="submit" className="primary-action" disabled={pending}>{translateUi('添加班级')}</button>
           </div>
         </form>
       </section>
@@ -500,7 +500,7 @@ function StudentsSection({ directory, onChanged, onError }) {
       form.reset()
       setEditing(null)
       setStudentScope({ compoundID: '', departmentID: '', classID: '' })
-      onChanged(editing ? 'Student updated.' : 'Student created.')
+      onChanged(editing ? translateUi('学生资料已更新。') : translateUi('学生已添加。'))
       await load(result.page)
     } catch (requestError) {
       onError(requestError.message)
@@ -527,7 +527,7 @@ function StudentsSection({ directory, onChanged, onError }) {
 
   async function importCsv() {
     if (!csv || !csvReport || csvReport.errors.length) {
-      onError('Fix every CSV error before uploading. No records were sent.')
+      onError(translateUi('请先修正所有 CSV 错误，尚未发送任何记录。'))
       return
     }
     setPending(true)
@@ -537,13 +537,13 @@ function StudentsSection({ directory, onChanged, onError }) {
       setCsv(null)
       setCsvReport(null)
       if (csvInput.current) csvInput.current.value = ''
-      onChanged('CSV import completed.')
+      onChanged(translateUi('CSV 导入完成。'))
       await load(1)
     } catch (requestError) {
       const errors = requestError.details?.errors
       if (Array.isArray(errors)) {
         setImportResult({ created: 0, updated: 0, skipped: 0, errors })
-        onError('CSV validation failed. No records were written.')
+        onError(translateUi('CSV 校验未通过，未写入任何记录。'))
       } else {
         onError(requestError.message)
       }
@@ -573,61 +573,61 @@ function StudentsSection({ directory, onChanged, onError }) {
   return (
     <div className="school-setup-stack">
       <section className="school-setup-card">
-        <h3>Find students</h3>
+        <h3>{translateUi('查找学生')}</h3>
         <form className="school-setup-form" onSubmit={(event) => { event.preventDefault(); load(1) }}>
           <label>
-            Exact student number
+            {translateUi('完整学号')}
             <input value={filters.studentNumber} onChange={(event) => setFilters({ ...filters, studentNumber: event.target.value })} />
           </label>
           <label>
-            Name contains
+            {translateUi('姓名关键词')}
             <input value={filters.name} onChange={(event) => setFilters({ ...filters, name: event.target.value })} />
           </label>
           <label>
-            Compound
+            {translateUi('学院')}
             <select value={filters.compoundID} onChange={(event) => setFilters({ ...filters, compoundID: event.target.value, departmentID: '', classID: '' })}>
-              <option value="">All compounds</option>
+              <option value="">{translateUi('全部学院')}</option>
               {directory.compounds.map((item) => <option key={item.compoundID} value={item.compoundID}>{item.compoundName}</option>)}
             </select>
           </label>
           <label>
-            Department
+            {translateUi('院系')}
             <select value={filters.departmentID} onChange={(event) => setFilters({ ...filters, departmentID: event.target.value, classID: '' })}>
-              <option value="">All departments</option>
+              <option value="">{translateUi('全部院系')}</option>
               {departments.map((item) => <option key={item.departmentID} value={item.departmentID}>{item.departmentName}</option>)}
             </select>
           </label>
           <label>
-            Class
+            {translateUi('班级')}
             <select value={filters.classID} onChange={(event) => setFilters({ ...filters, classID: event.target.value })}>
-              <option value="">All classes</option>
+              <option value="">{translateUi('全部班级')}</option>
               {classes.map((item) => <option key={scopeKey(item)} value={scopeKey(item)}>{scopeLabel(item, directory)}</option>)}
             </select>
           </label>
-          <div className="school-setup-actions">
-            <button type="submit" className="primary-action" disabled={loading}>Search</button>
+          <div className="school-setup-actions full-row">
+            <button type="submit" className="primary-action" disabled={loading}>{translateUi('查询')}</button>
           </div>
         </form>
       </section>
 
       <section className="school-setup-card">
         <div className="school-setup-card-head">
-          <h3>Student directory</h3>
-          <span>{result.total || 0} students</span>
+          <h3>{translateUi('学生名录')}</h3>
+          <span>{translateUi('共 {1} 名学生', result.total || 0)}</span>
         </div>
         {loading || !initialReady ? (
-          <div className="school-setup-loading compact" role="status" aria-label="Loading students"><span /><span /></div>
+          <div className="school-setup-loading compact" role="status" aria-label={translateUi('正在读取学生名录')}><span /><span /></div>
         ) : result.items.length ? (
           <div className="school-setup-table-wrap">
             <table>
-              <thead><tr><th>Student number</th><th>Name</th><th>Class</th><th>Account</th><th>Action</th></tr></thead>
+              <thead><tr><th>{translateUi('学号')}</th><th>{translateUi('姓名')}</th><th>{translateUi('班级')}</th><th>{translateUi('账号状态')}</th><th>{translateUi('操作')}</th></tr></thead>
               <tbody>
                 {result.items.map((student) => (
                   <tr key={student.studentID}>
                     <td>{student.studentNumber}</td>
                     <td>{student.studentName}</td>
                     <td>{scopeLabel(student, directory)}</td>
-                    <td><span className={`school-account-state ${accountState(student.accountEnabled)}`}>{student.accountUserName ? (student.accountEnabled ? 'Enabled' : 'Disabled') : 'No account'}</span></td>
+                    <td><span className={`school-account-state ${accountState(student.accountEnabled)}`}>{student.accountUserName ? (student.accountEnabled ? translateUi('已启用') : translateUi('已停用')) : translateUi('尚无账号')}</span></td>
                     <td><button type="button" className="quiet-action" onClick={() => {
                       setEditing(student)
                       setStudentScope({
@@ -635,66 +635,66 @@ function StudentsSection({ directory, onChanged, onError }) {
                         departmentID: String(student.departmentID),
                         classID: String(student.classID),
                       })
-                    }}>Edit</button></td>
+                    }}>{translateUi('编辑')}</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="school-setup-empty">No students match these filters.</p>
+          <p className="school-setup-empty">{translateUi('没有符合条件的学生。')}</p>
         )}
         <div className="school-setup-pagination">
-          <button type="button" className="quiet-action" disabled={result.page <= 1 || loading} onClick={() => load(result.page - 1)}>Previous</button>
-          <span>Page {result.page || 1} of {pageCount}</span>
-          <button type="button" className="quiet-action" disabled={result.page >= pageCount || loading} onClick={() => load(result.page + 1)}>Next</button>
+          <button type="button" className="quiet-action" disabled={result.page <= 1 || loading} onClick={() => load(result.page - 1)}>{translateUi('上一页')}</button>
+          <span>{translateUi('第 {1} 页，共 {2} 页', result.page || 1, pageCount)}</span>
+          <button type="button" className="quiet-action" disabled={result.page >= pageCount || loading} onClick={() => load(result.page + 1)}>{translateUi('下一页')}</button>
         </div>
       </section>
 
       <section className="school-setup-card">
-        <h3>{editing ? 'Edit student' : 'Add student'}</h3>
+        <h3>{editing ? translateUi('编辑学生资料') : translateUi('添加学生')}</h3>
         <form key={editing?.studentID || 'new'} className="school-setup-form" onSubmit={saveStudent}>
           <label>
-            Student number
+            {translateUi('学号')}
             <input name="studentNumber" defaultValue={editing?.studentNumber} maxLength={STUDENT_LIMITS.studentNumber} />
           </label>
           <label>
-            Student name
+            {translateUi('学生姓名')}
             <input name="studentName" defaultValue={editing?.studentName} maxLength={STUDENT_LIMITS.studentName} />
           </label>
           <label>
-            Gender
+            {translateUi('性别')}
             <input name="gender" defaultValue={editing?.gender || ''} maxLength={STUDENT_LIMITS.gender} />
           </label>
           <label>
-            Compound
+            {translateUi('学院')}
             <select name="compoundID" value={studentScope.compoundID} onChange={(event) => setStudentScope({ compoundID: event.target.value, departmentID: '', classID: '' })}>
-              <option value="">Choose compound</option>
+              <option value="">{translateUi('选择学院')}</option>
               {directory.compounds.map((item) => <option key={item.compoundID} value={item.compoundID}>{item.compoundName}</option>)}
             </select>
           </label>
           <label>
-            Department
+            {translateUi('院系')}
             <select name="departmentID" value={studentScope.departmentID} onChange={(event) => setStudentScope({ ...studentScope, departmentID: event.target.value, classID: '' })}>
-              <option value="">Choose department</option>
+              <option value="">{translateUi('选择院系')}</option>
               {editDepartments.map((item) => <option key={item.departmentID} value={item.departmentID}>{item.departmentName}</option>)}
             </select>
           </label>
           <label>
-            Class
+            {translateUi('班级')}
             <select name="classID" value={studentScope.classID} onChange={(event) => setStudentScope({ ...studentScope, classID: event.target.value })}>
-              <option value="">Choose class</option>
-              {editClasses.map((item) => <option key={scopeKey(item)} value={item.classID}>Class {item.classID}</option>)}
+              <option value="">{translateUi('选择班级')}</option>
+              {editClasses.map((item) => <option key={scopeKey(item)} value={item.classID}>{translateUi('{1} 班', item.classID)}</option>)}
             </select>
           </label>
           {!editing && (
             <>
               <label>
-                Account user name
+                {translateUi('账号用户名')}
                 <input name="userName" maxLength={STUDENT_LIMITS.userName} autoComplete="off" />
               </label>
               <label>
-                Account password
+                {translateUi('账号密码')}
                 <input name="password" type="password" autoComplete="new-password" />
               </label>
             </>
@@ -703,35 +703,35 @@ function StudentsSection({ directory, onChanged, onError }) {
             {editing && <button type="button" className="quiet-action" onClick={() => {
               setEditing(null)
               setStudentScope({ compoundID: '', departmentID: '', classID: '' })
-            }}>Cancel edit</button>}
-            <button type="submit" className="primary-action" disabled={pending}>{editing ? 'Save student' : 'Create student'}</button>
+            }}>{translateUi('取消编辑')}</button>}
+            <button type="submit" className="primary-action" disabled={pending}>{editing ? translateUi('保存学生资料') : translateUi('创建学生')}</button>
           </div>
         </form>
       </section>
 
       <section className="school-setup-card">
-        <h3>Import students from CSV</h3>
-        <p className="school-setup-help">Use this exact header row. Student numbers remain text, including leading zeros. User name and password must be provided together.</p>
+        <h3>{translateUi('从 CSV 导入学生')}</h3>
+        <p className="school-setup-help">{translateUi('请使用下方表头。学号按文本读取，保留开头的零。用户名和密码必须同时填写。')}</p>
         <code className="school-setup-code">{STUDENT_CSV_HEADERS.join(',')}</code>
         <label className="school-setup-file">
-          CSV file
+          {translateUi('CSV 文件')}
           <input ref={csvInput} type="file" accept=".csv,text/csv" onChange={(event) => inspectCsv(event.target.files?.[0])} />
         </label>
         {csvReport && (
           <div className="school-setup-report" role="status">
-            <strong>{csvReport.rowCount} rows checked</strong>
+            <strong>{translateUi('已检查 {1} 行', csvReport.rowCount)}</strong>
             {csvReport.warnings.map((warning) => <p key={warning}>{warning}</p>)}
             {csvReport.errors.length > 0 && (
-              <ul>{csvReport.errors.map((error) => <li key={`${error.line}-${error.message}`}>Line {error.line}: {error.message}</li>)}</ul>
+              <ul>{csvReport.errors.map((error) => <li key={`${error.line}-${error.message}`}>{translateUi('第 {1} 行 · {2}', error.line, error.message)}</li>)}</ul>
             )}
           </div>
         )}
         <div className="school-setup-actions">
-          <button type="button" className="primary-action" disabled={!csv || !csvReport || csvReport.errors.length > 0 || pending} onClick={importCsv}>Upload validated CSV</button>
+          <button type="button" className="primary-action" disabled={!csv || !csvReport || csvReport.errors.length > 0 || pending} onClick={importCsv}>{translateUi('上传已校验的 CSV')}</button>
         </div>
         {importResult && (
           <div className={`school-setup-report ${importResult.errors?.length ? 'error' : 'success'}`} role="status">
-            <strong>Created {importResult.created}, updated {importResult.updated}, skipped {importResult.skipped}</strong>
+            <strong>{translateUi('新增 {1} 条，更新 {2} 条，跳过 {3} 条', importResult.created, importResult.updated, importResult.skipped)}</strong>
             {importResult.errors?.length > 0 && <ul>{importResult.errors.map((error, index) => <li key={index}>{importErrorText(error)}</li>)}</ul>}
           </div>
         )}
@@ -788,29 +788,29 @@ function AccountsSection({ directory, onChanged, onError }) {
   return (
     <div className="school-setup-stack">
       <section className="school-setup-card">
-        <h3>Student accounts</h3>
+        <h3>{translateUi('学生账号')}</h3>
         {loading || !initialReady ? (
-          <div className="school-setup-loading compact" role="status" aria-label="Loading accounts"><span /><span /></div>
+          <div className="school-setup-loading compact" role="status" aria-label={translateUi('正在读取账号')}><span /><span /></div>
         ) : students.length ? (
           <div className="school-setup-table-wrap">
             <table>
-              <thead><tr><th>Student</th><th>User name</th><th>State</th><th>Actions</th></tr></thead>
+              <thead><tr><th>{translateUi('学生')}</th><th>{translateUi('用户名')}</th><th>{translateUi('状态')}</th><th>{translateUi('操作')}</th></tr></thead>
               <tbody>
                 {students.map((student) => (
                   <tr key={student.studentID}>
                     <td>{student.studentName} · {student.studentNumber}</td>
                     <td>{student.accountUserName || '—'}</td>
-                    <td><span className={`school-account-state ${accountState(student.accountEnabled)}`}>{student.accountUserName ? (student.accountEnabled ? 'Enabled' : 'Disabled') : 'No account'}</span></td>
+                    <td><span className={`school-account-state ${accountState(student.accountEnabled)}`}>{student.accountUserName ? (student.accountEnabled ? translateUi('已启用') : translateUi('已停用')) : translateUi('尚无账号')}</span></td>
                     <td>
                       <div className="school-setup-row-actions">
                         {!student.accountUserName && (
-                          <button type="button" className="quiet-action" onClick={() => setCredentials({ studentID: String(student.studentID), userName: '', password: '' })}>Create account</button>
+                          <button type="button" className="quiet-action" onClick={() => setCredentials({ studentID: String(student.studentID), userName: '', password: '' })}>{translateUi('创建账号')}</button>
                         )}
                         {student.accountUserName && (
                           <>
-                            <button type="button" className="quiet-action" onClick={() => setReset({ studentID: String(student.studentID), password: '' })}>Reset password</button>
-                            <button type="button" className="quiet-action" disabled={pendingID === student.studentID} onClick={() => execute(student.accountEnabled ? 'disable_account' : 'enable_account', { studentID: student.studentID }, student.accountEnabled ? 'Account disabled.' : 'Account enabled.')}>
-                              {student.accountEnabled ? 'Disable' : 'Enable'}
+                            <button type="button" className="quiet-action" onClick={() => setReset({ studentID: String(student.studentID), password: '' })}>{translateUi('重置密码')}</button>
+                            <button type="button" className="quiet-action" disabled={pendingID === student.studentID} onClick={() => execute(student.accountEnabled ? 'disable_account' : 'enable_account', { studentID: student.studentID }, student.accountEnabled ? translateUi('账号已停用。') : translateUi('账号已启用。'))}>
+                              {student.accountEnabled ? translateUi('停用') : translateUi('启用')}
                             </button>
                           </>
                         )}
@@ -822,38 +822,38 @@ function AccountsSection({ directory, onChanged, onError }) {
             </table>
           </div>
         ) : (
-          <p className="school-setup-empty">No students are available for account management.</p>
+          <p className="school-setup-empty">{translateUi('暂无可管理账号的学生。')}</p>
         )}
         <div className="school-setup-pagination">
-          <button type="button" className="quiet-action" disabled={result.page <= 1 || loading} onClick={() => load(result.page - 1)}>Previous</button>
-          <span>Page {result.page || 1} of {pageCount}</span>
-          <button type="button" className="quiet-action" disabled={result.page >= pageCount || loading} onClick={() => load(result.page + 1)}>Next</button>
+          <button type="button" className="quiet-action" disabled={result.page <= 1 || loading} onClick={() => load(result.page - 1)}>{translateUi('上一页')}</button>
+          <span>{translateUi('第 {1} 页，共 {2} 页', result.page || 1, pageCount)}</span>
+          <button type="button" className="quiet-action" disabled={result.page >= pageCount || loading} onClick={() => load(result.page + 1)}>{translateUi('下一页')}</button>
         </div>
       </section>
 
       {credentials.studentID && (
         <section className="school-setup-card">
-          <h3>Create student account</h3>
+          <h3>{translateUi('创建学生账号')}</h3>
           <form className="school-setup-form" onSubmit={async (event) => {
             event.preventDefault()
             const form = event.currentTarget
             const input = { studentID: Number(credentials.studentID), userName: credentials.userName, password: credentials.password }
-            if (await execute('activate_account', input, 'Account created.')) {
+            if (await execute('activate_account', input, translateUi('账号已创建。'))) {
               form.reset()
               setCredentials({ studentID: '', userName: '', password: '' })
             }
           }}>
             <label>
-              User name
+              {translateUi('用户名')}
               <input value={credentials.userName} autoComplete="off" onChange={(event) => setCredentials({ ...credentials, userName: event.target.value })} />
             </label>
             <label>
-              Password
+              {translateUi('密码')}
               <input type="password" value={credentials.password} autoComplete="new-password" onChange={(event) => setCredentials({ ...credentials, password: event.target.value })} />
             </label>
             <div className="school-setup-actions full-row">
-              <button type="button" className="quiet-action" onClick={() => setCredentials({ studentID: '', userName: '', password: '' })}>Cancel</button>
-              <button type="submit" className="primary-action" disabled={pendingID === Number(credentials.studentID)}>Create account</button>
+              <button type="button" className="quiet-action" onClick={() => setCredentials({ studentID: '', userName: '', password: '' })}>{translateUi('取消')}</button>
+              <button type="submit" className="primary-action" disabled={pendingID === Number(credentials.studentID)}>{translateUi('创建账号')}</button>
             </div>
           </form>
         </section>
@@ -861,29 +861,29 @@ function AccountsSection({ directory, onChanged, onError }) {
 
       {reset.studentID && (
         <section className="school-setup-card">
-          <h3>Reset password</h3>
+          <h3>{translateUi('重置密码')}</h3>
           <form className="school-setup-form" onSubmit={async (event) => {
             event.preventDefault()
             const form = event.currentTarget
             const input = { studentID: Number(reset.studentID), password: reset.password }
-            if (await execute('reset_password', input, 'Password reset.')) {
+            if (await execute('reset_password', input, translateUi('密码已重置。'))) {
               form.reset()
               setReset({ studentID: '', password: '' })
             }
           }}>
             <label className="full-row">
-              New password
+              {translateUi('新密码')}
               <input type="password" value={reset.password} autoComplete="new-password" onChange={(event) => setReset({ ...reset, password: event.target.value })} />
             </label>
             <div className="school-setup-actions full-row">
-              <button type="button" className="quiet-action" onClick={() => setReset({ studentID: '', password: '' })}>Cancel</button>
-              <button type="submit" className="primary-action" disabled={pendingID === Number(reset.studentID)}>Reset password</button>
+              <button type="button" className="quiet-action" onClick={() => setReset({ studentID: '', password: '' })}>{translateUi('取消')}</button>
+              <button type="submit" className="primary-action" disabled={pendingID === Number(reset.studentID)}>{translateUi('重置密码')}</button>
             </div>
           </form>
         </section>
       )}
-      <p className="school-setup-help">Passwords are sent only when submitted. They are cleared after success and are never stored by this page.</p>
-      <p className="school-setup-help">Organization scope: {directory.classes.length} classes across {directory.departments.length} departments.</p>
+      <p className="school-setup-help">{translateUi('密码仅在提交时发送，成功后会清空，页面不会保存密码。')}</p>
+      <p className="school-setup-help">{translateUi('共 {1} 个班级，分属 {2} 个院系。', directory.classes.length, directory.departments.length)}</p>
     </div>
   )
 }
@@ -908,35 +908,35 @@ function StatusSection() {
 
   const initialReady = useInitialRequest(load)
 
-  if (loading || !initialReady) return <div className="school-setup-loading" role="status" aria-label="Loading server status"><span /><span /><span /></div>
-  if (error) return <div className="school-setup-card"><p className="school-setup-feedback error" role="alert">{error}</p><button type="button" className="quiet-action" onClick={() => load()}>Retry</button></div>
-  if (!system) return <p className="school-setup-empty">Server status is unavailable.</p>
+  if (loading || !initialReady) return <div className="school-setup-loading" role="status" aria-label={translateUi('正在读取服务器状态')}><span /><span /><span /></div>
+  if (error) return <div className="school-setup-card"><p className="school-setup-feedback error" role="alert">{error}</p><button type="button" className="quiet-action" onClick={() => load()}>{translateUi('重试')}</button></div>
+  if (!system) return <p className="school-setup-empty">{translateUi('暂时无法读取服务器状态。')}</p>
 
   const checks = Array.isArray(system.checks) ? system.checks : []
   const facts = [
-    ['Status', system.status],
-    ['Version', system.version],
-    ['School ID', system.schoolID],
-    ['Timezone', system.timezone || 'Not configured'],
-    ['Currency', system.currency || 'Not configured'],
-    ['Public URL', system.publicBaseURL || 'Not configured'],
-    ['Database', system.database],
-    ['Uploads', system.uploads],
-    ['Migration', system.migration],
-    ['License', system.license?.status || 'Unknown'],
-    ['License expiry', system.license?.expiresAt ? formatDate(system.license.expiresAt, runtime, { dateStyle: 'medium', timeStyle: 'short' }) : 'No expiry'],
+    [translateUi('服务状态'), system.status],
+    [translateUi('版本'), system.version],
+    [translateUi('学校编号'), system.schoolID],
+    [translateUi('时区'), system.timezone || translateUi('未配置')],
+    [translateUi('币种'), system.currency || translateUi('未配置')],
+    [translateUi('公开地址'), system.publicBaseURL || translateUi('未配置')],
+    [translateUi('数据库'), system.database],
+    [translateUi('上传目录'), system.uploads],
+    [translateUi('数据迁移'), system.migration],
+    [translateUi('授权'), system.license?.status || translateUi('未知')],
+    [translateUi('授权到期时间'), system.license?.expiresAt ? formatDate(system.license.expiresAt, runtime, { dateStyle: 'medium', timeStyle: 'short' }) : translateUi('长期有效')],
   ]
 
   return (
     <div className="school-setup-stack">
       <section className="school-setup-card">
-        <h3>Server</h3>
+        <h3>{translateUi('服务器')}</h3>
         <dl className="school-setup-facts">
           {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}
         </dl>
       </section>
       <section className="school-setup-card">
-        <h3>Checks</h3>
+        <h3>{translateUi('检查项')}</h3>
         {checks.length ? (
           <dl className="school-setup-facts">
             {checks.map((check) => (
@@ -947,15 +947,15 @@ function StatusSection() {
             ))}
           </dl>
         ) : (
-          <p className="school-setup-empty">No additional checks were returned.</p>
+          <p className="school-setup-empty">{translateUi('暂无其他检查项。')}</p>
         )}
       </section>
       <section className="school-setup-card">
-        <h3>License features</h3>
+        <h3>{translateUi('授权功能')}</h3>
         {system.license?.features?.length ? (
           <ul className="school-setup-features">{system.license.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
         ) : (
-          <p className="school-setup-empty">No license features were returned.</p>
+          <p className="school-setup-empty">{translateUi('暂无授权功能。')}</p>
         )}
       </section>
     </div>

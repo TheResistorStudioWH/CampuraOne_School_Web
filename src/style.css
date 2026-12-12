@@ -1,17 +1,14 @@
 @import "./styles/base.css";
 @import "./styles/animations.css";
-@import "./styles/legacy-login.css";
-@import "./styles/dashboard.css";
-@import "./styles/operations-base.css";
-@import "./styles/dashboard-extra.css";
-@import "./styles/operations-refinement.css";
-@import "./styles/upload.css";
-@import "./styles/login.css";
-@import "./styles/ads-console.css";
-@import "./styles/ios-theme.css";
-
-@import "./styles/demo-console.css";
 @import "./styles/interface-polish.css";
-@import "./styles/schedule-manager.css";
+@import "./styles/login.css";
+@import "./styles/workspace.css";
+@import "./styles/dashboard.css";
+@import "./styles/dashboard-extra.css";
 @import "./styles/dashboard-map.css";
+@import "./styles/operations-base.css";
+@import "./styles/upload.css";
+@import "./styles/operations-refinement.css";
+@import "./styles/ads-console.css";
+@import "./styles/schedule-manager.css";
 @import "./styles/school-setup.css";

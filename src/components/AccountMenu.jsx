@@ -1,9 +1,12 @@
+import { translateUi } from "../localization.js"
+import SchoolAvatar from './SchoolAvatar.jsx'
+import CampusIcon from './CampusIcon.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const actions = [
-  { label: '账号设置', icon: 'person', page: 'account' },
-  { label: '学校资料', icon: 'school', page: 'profile' },
-  { label: '校区与学生', icon: 'switch', page: 'directory' },
+  { label: translateUi("账号设置"), icon: 'person', page: 'account' },
+  { label: translateUi("学校资料"), icon: 'school', page: 'profile' },
+  { label: translateUi("校区与学生"), icon: 'switch', page: 'directory' },
 ]
 
 function MenuIcon({ name }) {
@@ -78,15 +81,15 @@ export default function AccountMenu({ school, onAction, onLogout }) {
     <div className="school-profile-wrap" ref={wrapRef} onKeyDown={handleKeys}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu() }}>
       <button ref={triggerRef} type="button" className="school-profile account-trigger"
-        aria-expanded={isOpen} aria-controls="account-actions" aria-label="账号管理"
+        aria-expanded={isOpen} aria-controls="account-actions" aria-label={translateUi("账号管理")}
         onClick={() => isOpen ? closeMenu() : openMenu()}>
-        <span className="school-logo">{school.logo ? <img src={school.logo} alt="" /> : school.logoText}</span>
-        <span className="account-identity"><strong>{school.adminName}</strong><small>{school.name}</small></span>
-        <span className={`account-disclosure ${isOpen ? 'open' : ''}`} aria-hidden="true"><span className="account-disclosure-mark" /></span>
+        <SchoolAvatar logo={school.logo} />
+        <span className="account-identity"><strong>{school.adminName}</strong></span>
+        <span className={`account-disclosure ${isOpen ? 'open' : ''}`} aria-hidden="true"><CampusIcon name="down" size={16} /></span>
       </button>
       {isMounted && (
-        <div ref={panelRef} className={`account-panel ${isClosing ? 'closing' : ''}`} id="account-actions" aria-label="账号操作" inert={isClosing}>
-          <div className="account-menu-caption">管理</div>
+        <div ref={panelRef} className={`account-panel ${isClosing ? 'closing' : ''}`} id="account-actions" aria-label={translateUi("账号操作")} inert={isClosing}>
+          <div className="account-menu-caption">{translateUi("管理")}</div>
           <div className="account-actions">
             {actions.map((action) => (
               <button key={action.label} type="button" onClick={() => { closeAndFocus(); onAction(action.page) }}>
@@ -96,7 +99,7 @@ export default function AccountMenu({ school, onAction, onLogout }) {
           </div>
           <div className="account-menu-divider" />
           <div className="account-actions">
-            <button type="button" className="danger-action" onClick={() => { closeMenu(); onLogout() }}><MenuIcon name="logout" /><span>退出登录</span></button>
+            <button type="button" className="danger-action" onClick={() => { closeMenu(); onLogout() }}><MenuIcon name="logout" /><span>{translateUi("退出登录")}</span></button>
           </div>
         </div>
       )}

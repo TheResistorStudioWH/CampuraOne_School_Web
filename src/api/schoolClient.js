@@ -1,3 +1,4 @@
+import { translateUi, uiLocale } from "../localization.js"
 import { createRuntime, serverDateTime } from '../config/runtime.js'
 
 const paths = { maps:'maps', profile:'profile', directory:'directory', students:'students', system:'system', semesters:'semesters', announcements:'announcements', advertisements:'advertisements', timetables:'timetables', calendar:'calendar', dashboard:'dashboard' }
@@ -18,9 +19,9 @@ export function createSchoolClient({base='',token=()=>null,fetcher=fetch,onUnaut
   let runtime=null
   async function request(resource,method='GET',input={},options={}) {
     const auth=['login','logout','session','password'].includes(resource)
-    if(!auth&&!paths[resource])throw new Error('未知接口资源。')
+    if(!auth&&!paths[resource])throw new Error(translateUi("未知接口资源。"))
     let url=`${root}/api/${auth?'auth/school':'school'}/${paths[resource]||resource}.php`
-    const headers={Accept:'application/json'},credential=savedToken||token()
+    const headers={Accept:'application/json','Accept-Language':uiLocale},credential=savedToken||token()
     if(credential&&resource!=='login')headers.Authorization=`Bearer ${credential}`
     let body
     if(method==='GET') { const query=new URLSearchParams(Object.entries(input).filter(([,v])=>v!==undefined&&v!==null)); if(query.size)url+='?'+query }
@@ -30,12 +31,12 @@ export function createSchoolClient({base='',token=()=>null,fetcher=fetch,onUnaut
     } else {headers['Content-Type']='application/json';body=JSON.stringify(input)}
     let response
     try {response=await fetcher(url,{method,headers,body,signal:options.signal,cache:'no-store',credentials:'omit'})}
-    catch(error){if(error.name==='AbortError')throw error;throw new ApiError(0,'无法连接服务器，请检查网络后重试。')}
+    catch(error){if(error.name==='AbortError')throw error;throw new ApiError(0,translateUi("无法连接服务器，请检查网络后重试。"))}
     let payload
-    try {payload=await response.json()}catch{throw new ApiError(response.status,'服务器返回了无法识别的内容，请检查接口配置。')}
+    try {payload=await response.json()}catch{throw new ApiError(response.status,translateUi("服务器返回了无法识别的内容，请检查接口配置。"))}
     if(!response.ok||payload.code!==200) {
       if(response.status===401&&resource!=='login'){savedToken=null;onUnauthorized()}
-      const message=response.status===409?'记录已被更新。已重新读取，请核对后再提交。':response.status===401?'账号或密码不正确，或登录已过期。':response.status===429?'尝试过于频繁，请在 15 分钟后重试。':payload.message||'操作失败。'
+      const message=response.status===409?translateUi("记录已被更新。已重新读取，请核对后再提交。"):response.status===401?translateUi("账号或密码不正确，或登录已过期。"):response.status===429?translateUi("尝试过于频繁，请在 15 分钟后重试。"):(uiLocale === "zh-CN" || !/\p{Script=Han}/u.test(payload.message ?? "") ? payload.message : null)||translateUi("操作失败。")
       throw new ApiError(response.status,message,payload.data)
     }
     return {...payload,data:normalize(payload.data,runtime)}
@@ -47,14 +48,14 @@ export function createSchoolClient({base='',token=()=>null,fetcher=fetch,onUnaut
   }
   async function list(resource,input={},options={}) {
     const items=[];let page=1,total=Infinity
-    while(items.length<total){const {data}=await request(resource,'GET',{...input,page,limit:100},options);if(!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw new ApiError(0,'分页响应不符合接口约定。');items.push(...data.items);total=Number(data.total);if(!data.items.length)break;page++}
+    while(items.length<total){const {data}=await request(resource,'GET',{...input,page,limit:100},options);if(!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw new ApiError(0,translateUi("分页响应不符合接口约定。"));items.push(...data.items);total=Number(data.total);if(!data.items.length)break;page++}
     return items
   }
   async function original(path,options={}) {
     // Server history returns its original uploaded path; only allow documented public ICS directories.
-    if(!/^uploads\/(?:course_tables|school_calendars)\/[a-zA-Z0-9_-]+\.ics$/.test(path||''))throw new Error('原文件地址不可用。')
+    if(!/^uploads\/(?:course_tables|school_calendars)\/[a-zA-Z0-9_-]+\.ics$/.test(path||''))throw new Error(translateUi("原文件地址不可用。"))
     const response=await fetcher(`${root}/${path}`,{signal:options.signal,cache:'no-store',credentials:'omit'})
-    if(!response.ok)throw new ApiError(response.status,'无法读取原始 ICS 文件。')
+    if(!response.ok)throw new ApiError(response.status,translateUi("无法读取原始 ICS 文件。"))
     return response.text()
   }
   return {request,list,loadSystem,original,runtime:()=>runtime,setToken:value=>{savedToken=value}}

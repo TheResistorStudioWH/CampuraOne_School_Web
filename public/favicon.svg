@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Campura One 学校管理端</title>
   <defs>
+    <style>
+      @media (prefers-color-scheme: dark) {
+        #ink stop:first-child { stop-color: #969bf5 }
+        #ink stop:last-child { stop-color: #b5b8ff }
+      }
+    </style>
     <linearGradient id="ink" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
       <stop stop-color="#4149A5"/>
       <stop offset="1" stop-color="#6B72D8"/>

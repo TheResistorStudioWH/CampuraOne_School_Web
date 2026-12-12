@@ -1,3 +1,4 @@
+import { translateUi } from "../localization.js"
 import {
   decodeCamap,
   newDocument,
@@ -24,10 +25,10 @@ export function createMapDemo() {
               ?.document;
     if (incoming.masterId !== null && incoming.masterId !== state.masterId)
       throw Error(
-        "此文件属于另一份主地图。请使用独立新工程，或从这里下载当前主地图编辑。",
+        translateUi("此文件属于另一份主地图。请使用独立新工程，或从这里下载当前主地图编辑。"),
       );
     if (incoming.baseRevision !== null && !base && incoming.baseRevision !== 0)
-      throw Error("文件的基准版本不存在。");
+      throw Error(translateUi("文件的基准版本不存在。"));
     const result = mergeDocuments(base || null, current, incoming, choices);
     if (!state.versions.length) result.document.title = incoming.title;
     result.document.masterId = state.masterId;
@@ -89,14 +90,14 @@ export function createMapDemo() {
         )?.document || newDocument();
     else if (method === "GET" && action === "draft") {
       const draft = state.drafts.find((d) => d.draftId === input.draftId);
-      if (!draft) throw Error("草稿不存在");
+      if (!draft) throw Error(translateUi("草稿不存在"));
       data = comparison(draft);
     } else if (method === "POST" && action === "upload") {
       if (
         !input.file?.name.toLowerCase().endsWith(".camap") ||
         input.file.size > 20 * 1024 * 1024
       )
-        throw Error("请选择不超过 20 MiB 的 .camap 文件");
+        throw Error(translateUi("请选择不超过 20 MiB 的 .camap 文件"));
       const incoming = await decodeCamap(
           new Uint8Array(await input.file.arrayBuffer()),
         ),
@@ -112,19 +113,19 @@ export function createMapDemo() {
       persist();
     } else if (method === "POST" && ["resolve", "publish"].includes(action)) {
       const draft = state.drafts.find((d) => d.draftId === input.draftId);
-      if (!draft) throw Error("草稿不存在");
+      if (!draft) throw Error(translateUi("草稿不存在"));
       if (draft.status === "published")
         return {
           data: { revision: draft.publishedRevision, alreadyPublished: true },
         };
       if (input.expectedRevision !== state.versions.length)
-        throw Error("主地图已经更新，请重新读取差异。");
+        throw Error(translateUi("主地图已经更新，请重新读取差异。"));
       const choices = input.resolutions || draft.resolutions;
       data = comparison(draft, choices);
       if (action === "publish") {
         if (data.unresolved.length || data.errors.length)
-          throw Error("请先解决冲突和引用错误。");
-        data = publish(data.document, input.note || "本地演示上传");
+          throw Error(translateUi("请先解决冲突和引用错误。"));
+        data = publish(data.document, input.note || translateUi("本地演示上传"));
         draft.status = "published";
         draft.publishedRevision = data.revision;
       }
@@ -132,11 +133,11 @@ export function createMapDemo() {
       persist();
     } else if (method === "POST" && action === "rollback") {
       if (input.expectedRevision !== state.versions.length)
-        throw Error("主地图已经更新，请刷新。");
+        throw Error(translateUi("主地图已经更新，请刷新。"));
       const version = state.versions.find((v) => v.revision === input.revision);
-      if (!version) throw Error("版本不存在");
+      if (!version) throw Error(translateUi("版本不存在"));
       data = publish(version.document, "恢复版本 " + input.revision);
-    } else throw Error("未知地图操作");
+    } else throw Error(translateUi("未知地图操作"));
     return { code: 200, message: "success", data: structuredClone(data) };
   };
 }

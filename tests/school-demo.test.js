@@ -13,8 +13,8 @@ test('advertisement DTOs use existing Server schema fields',()=>{
 test('review lifecycle, mandatory withdrawal reason, stale versions and history',()=>{
   let s=createDemoState(),ad=s.advertisements[0]
   s=command(s,'advertisements',{id:ad.adID,version:1,action:'approve'}).state
-  assert.throws(()=>command(s,'advertisements',{id:ad.adID,version:1,action:'withdraw',reason:'test'}),/更新/)
-  assert.throws(()=>command(s,'advertisements',{id:ad.adID,version:2,action:'withdraw'}),/原因/)
+  assert.throws(()=>command(s,'advertisements',{id:ad.adID,version:1,action:'withdraw',reason:'test'}),/record has changed/)
+  assert.throws(()=>command(s,'advertisements',{id:ad.adID,version:2,action:'withdraw'}),/reason/)
   s=command(s,'advertisements',{id:ad.adID,version:2,action:'withdraw',reason:'活动结束'}).state
   assert.equal(s.advertisements[0].status,'withdrawn')
   s=command(s,'advertisements',{id:ad.adID,version:3,action:'resubmit'}).state
@@ -26,10 +26,10 @@ test('notice scope, student IDs, edit/revoke and status guards',()=>{
   const input={title:'演示通知',content:'正文',type:2,publishMode:'now',endTime:future,target:emptyTarget()}
   let result=command(s,'announcements',input);s=result.state;const n=result.response.data
   assert.equal(n.type,2)
-  assert.throws(()=>command(s,'announcements',{...input,target:{...emptyTarget(),allSchool:false,classScopes:[{classID:2401}]}}),/完整/)
-  assert.throws(()=>command(s,'announcements',{...input,target:{...emptyTarget(),allSchool:false,studentIDs:[999]}}),/学生/)
+  assert.throws(()=>command(s,'announcements',{...input,target:{...emptyTarget(),allSchool:false,classScopes:[{classID:2401}]}}),/campus, department, and class group/)
+  assert.throws(()=>command(s,'announcements',{...input,target:{...emptyTarget(),allSchool:false,studentIDs:[999]}}),/student/)
   s=command(s,'announcements',{id:n.announceID,version:1,action:'revoke'}).state
-  assert.throws(()=>command(s,'announcements',{...input,id:n.announceID,version:2},'PATCH'),/撤回/)
+  assert.throws(()=>command(s,'announcements',{...input,id:n.announceID,version:2},'PATCH'),/retracted/)
 })
 test('temporary timetable replaces selected weeks, cancel and restore preserve other overrides',()=>{
   let s=createDemoState()
@@ -56,8 +56,8 @@ test('calendar arrangement produces a full upload version and restore uses semes
 })
 test('semester overlap and non-Monday validation',()=>{
   const s=createDemoState(),term={schoolYear:'2026-2027',season:'autumn',startDate:'2026-09-01',endDate:'2027-01-31',firstMonday:'2026-09-07'}
-  assert.throws(()=>command(s,'semesters',term),/重叠/)
-  assert.throws(()=>command(s,'semesters',{...term,firstMonday:'2026-09-08'}),/周一/)
+  assert.throws(()=>command(s,'semesters',term),/overlap/)
+  assert.throws(()=>command(s,'semesters',{...term,firstMonday:'2026-09-08'}),/Monday/)
 })
 test('metrics use operation counts, quote total and unavailable nulls',()=>{
   let s=createDemoState();const before=dashboardAdStats(s)
@@ -69,5 +69,5 @@ test('metrics use operation counts, quote total and unavailable nulls',()=>{
 })
 test('temporary file rejects two source weeks',()=>{
   const event=date=>`BEGIN:VEVENT\nUID:${date}\nSUMMARY:test\nDTSTART:${date}T090000\nDTEND:${date}T100000\nEND:VEVENT`
-  assert.throws(()=>validateDemoICS(`BEGIN:VCALENDAR\n${event('20261005')}\n${event('20261012')}\nEND:VCALENDAR`,true),/一个源星期/)
+  assert.throws(()=>validateDemoICS(`BEGIN:VCALENDAR\n${event('20261005')}\n${event('20261012')}\nEND:VCALENDAR`,true),/single source week/)
 })

@@ -1,5 +1,7 @@
+import { translateUi } from "../localization.js"
 import { useEffect, useState } from "react";
 import { useSchoolDemo } from "../demo/DemoContext.jsx";
+import CampusIcon from "./CampusIcon.jsx";
 import CampusMiniMap from "./CampusMiniMap.jsx";
 
 export default function DashboardMapPreview({ active, onOpenConsole }) {
@@ -43,29 +45,26 @@ export default function DashboardMapPreview({ active, onOpenConsole }) {
 
   return (
     <article className="info-card dashboard-map-card" aria-busy={phase === "loading"}>
-      <div className="dashboard-map-heading">
-        <div>
-          <p className="eyebrow">校园空间</p>
-          <h3>校园地图</h3>
-        </div>
-        {phase === "ready" && document && <span className="dashboard-map-version">主地图 v{revision}</span>}
+      <div className="overview-heading">
+        <h2>{translateUi("校园地图")}</h2>
+        {phase === "ready" && document && <span className="dashboard-map-version">{translateUi("主地图 v")}{revision}</span>}
       </div>
       {phase === "loading" && (
-        <div className="dashboard-map-loading" role="status" aria-label="正在读取校园地图">
+        <div className="dashboard-map-loading" role="status" aria-label={translateUi("正在读取校园地图")}>
           <span className="skeleton-block" />
           <span className="skeleton-block" />
         </div>
       )}
       {phase === "error" && (
         <div className="dashboard-map-feedback" role="alert">
-          <span>校园地图暂时无法读取：{error}</span>
-          <button type="button" onClick={() => setRetry((value) => value + 1)}>重试</button>
+          <span>{translateUi("校园地图暂时无法读取：{1}", error)}</span>
+          <button type="button" onClick={() => setRetry((value) => value + 1)}>{translateUi("重试")}</button>
         </div>
       )}
       {phase === "ready" && !document && (
         <button type="button" className="dashboard-map-empty" onClick={() => onOpenConsole("map")}>
-          <span className="dashboard-map-empty-icon" aria-hidden="true">▧</span>
-          <span>控制台中上传地图文件以预览校园地图</span>
+          <span className="dashboard-map-empty-icon" aria-hidden="true"><CampusIcon name="map" size={22} /></span>
+          <span>{translateUi("上传地图文件以预览校园地图")}</span>
           <span className="dashboard-map-arrow" aria-hidden="true">→</span>
         </button>
       )}
@@ -78,19 +77,19 @@ export default function DashboardMapPreview({ active, onOpenConsole }) {
             <strong>{document.title}</strong>
             {frames.length > 1 ? (
               <label>
-                预览区域
+                {translateUi("预览区域")}
                 <select value={selectedFrame} onChange={(event) => setFrameId(event.target.value)}>
                   {frames.map((frame) => <option key={frame.id} value={frame.id}>{frame.name}</option>)}
                 </select>
               </label>
-            ) : <p>{frames[0]?.name || "尚无区域"}</p>}
+            ) : <p>{frames[0]?.name || translateUi("尚无区域")}</p>}
             <div className="dashboard-map-counts">
-              <span><strong>{features.length}</strong>地标</span>
-              <span><strong>{edges.length}</strong>道路</span>
-              <span><strong>{nodes.length}</strong>路点</span>
+              <span><strong>{features.length}</strong>{translateUi("地标")}</span>
+              <span><strong>{edges.length}</strong>{translateUi("道路")}</span>
+              <span><strong>{nodes.length}</strong>{translateUi("路点")}</span>
             </div>
             <button type="button" className="dashboard-map-open" onClick={() => onOpenConsole("map")}>
-              在控制台查看 <span aria-hidden="true">→</span>
+              {translateUi("管理地图") + " "}<span aria-hidden="true">→</span>
             </button>
           </div>
         </div>

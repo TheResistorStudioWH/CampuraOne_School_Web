@@ -1,3 +1,4 @@
+import { translateUi, uiLocale } from "../../localization.js"
 
 
 export function parseIcs(icsText) {
@@ -19,7 +20,7 @@ function parseEventBlock(block, index) {
   const description = getIcsValue(block, 'DESCRIPTION')
   const startValue = getIcsValue(block, 'DTSTART')
   const endValue = getIcsValue(block, 'DTEND')
-  const location = getIcsValue(block, 'LOCATION') || '未填写'
+  const location = getIcsValue(block, 'LOCATION') || translateUi("未填写")
   const repeatRule = getIcsValue(block, 'RRULE')
 
   if (!summary && !startValue) {
@@ -72,7 +73,7 @@ function decodeIcsText(value) {
 }
 
 function parseCourseInfo(summary, description) {
-  const fallbackTitle = summary || '未命名课程'
+  const fallbackTitle = summary || translateUi("未命名课程")
   const teacherFromSummary = fallbackTitle.match(/（(.+?)）/)?.[1]
   const titleFromSummary = fallbackTitle.replace(/（.+?）/g, '').trim()
 
@@ -81,14 +82,14 @@ function parseCourseInfo(summary, description) {
 
   return {
     title: courseFromDescription || titleFromSummary || fallbackTitle,
-    teacher: teacherFromDescription || teacherFromSummary || '未填写',
+    teacher: teacherFromDescription || teacherFromSummary || translateUi("未填写"),
   }
 }
 
 function formatIcsDateTime(value) {
   if (!value) {
     return {
-      date: '未填写',
+      date: translateUi("未填写"),
       weekday: '',
       time: '',
     }
@@ -105,31 +106,30 @@ function formatIcsDateTime(value) {
   }
 
   const [, year, month, day, hour = '', minute = ''] = match
-  const date = new Date(Number(year), Number(month) - 1, Number(day))
+  // UTC carries the ICS wall-clock components into Intl without shifting the day.
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute)))
 
   return {
-    date: `${month}-${day}`,
-    weekday: getWeekdayText(date.getDay()),
-    time: hour && minute ? `${hour}:${minute}` : '',
+    date: new Intl.DateTimeFormat(uiLocale, { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(date),
+    weekday: new Intl.DateTimeFormat(uiLocale, { timeZone: 'UTC', weekday: 'short' }).format(date),
+    time: hour && minute
+      ? new Intl.DateTimeFormat(uiLocale, { timeZone: 'UTC', timeStyle: 'short' }).format(date)
+      : '',
   }
-}
-
-function getWeekdayText(day) {
-  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][day] ?? ''
 }
 
 function formatRepeatRule(rule) {
   if (!rule) {
-    return '单次'
+    return translateUi("单次")
   }
 
   if (rule.includes('FREQ=WEEKLY') && rule.includes('INTERVAL=2')) {
-    return '隔周重复'
+    return translateUi("隔周重复")
   }
 
   if (rule.includes('FREQ=WEEKLY')) {
-    return '每周重复'
+    return translateUi("每周重复")
   }
 
-  return '重复课程'
+  return translateUi("重复课程")
 }

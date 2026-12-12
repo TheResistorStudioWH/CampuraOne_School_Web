@@ -1,3 +1,4 @@
+import { translateUi } from '../localization.js'
 import {
   readStudentCsv,
   scopeExists,
@@ -21,17 +22,17 @@ export function createDemoSetup() {
       campuses: [
         {
           areaID: 1,
-          areaName: 'Main campus',
-          areaAddress: ['Demo Province', 'Demo City', 'Campus Road'],
+          areaName: translateUi('主校区'),
+          areaAddress: [translateUi('示例省'), translateUi('示例市'), translateUi('校园路')],
         },
       ],
       compounds: [
-        { compoundID: 1, compoundName: 'Main compound' },
-        { compoundID: 2, compoundName: 'North compound' },
+        { compoundID: 1, compoundName: translateUi('主院区') },
+        { compoundID: 2, compoundName: translateUi('北院区') },
       ],
       departments: [
-        { departmentID: 11, compoundID: 1, departmentName: 'Computing' },
-        { departmentID: 12, compoundID: 2, departmentName: 'Business' },
+        { departmentID: 11, compoundID: 1, departmentName: translateUi('计算机系') },
+        { departmentID: 12, compoundID: 2, departmentName: translateUi('商学系') },
       ],
       classes: [
         { compoundID: 1, departmentID: 11, classID: 2401 },

@@ -49,7 +49,7 @@ test('401, conflict and non-JSON failures are not successful writes',async()=>{
   await assert.rejects(client.request('profile'),e=>e.status===401);assert.equal(expired,1)
   const conflict=createSchoolClient({fetcher:async()=>new Response(JSON.stringify({code:409,data:{version:4}}),{status:409})})
   await assert.rejects(conflict.request('profile','PATCH',{}),e=>e.status===409&&e.details.version===4)
-  await assert.rejects(createSchoolClient({fetcher:async()=>new Response('<html>oops</html>')}).request('profile'),/无法识别/)
+  await assert.rejects(createSchoolClient({fetcher:async()=>new Response('<html>oops</html>')}).request('profile'),/unexpected response/)
 })
 test('CSV validation failures retain line and message details',async()=>{
   const errors=[{line:2,message:'invalid studentNumber'}]

@@ -1,3 +1,4 @@
+import { translateUi } from "../localization.js"
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createDemoState, runDemoCommand } from './schoolDemo.js'
 import {
@@ -45,13 +46,13 @@ export function DemoProvider({children,client=null,session=null,onLogout}) {
     return ()=>controller.abort()
   },[client,refresh])
   const execute=useCallback(async(resource,method,input)=>{
-    if(locked.current)throw new Error('上一项操作尚未完成，请稍后再试。')
+    if(locked.current)throw new Error(translateUi("上一项操作尚未完成，请稍后再试。"))
     locked.current=true;setBusy(true)
     try {
       if(isDemo){const result=runDemoCommand(latest.current,resource,method,input);commit(result.state);return result.response}
       let result
       try {result=await client.request(resource,method,input)}catch(e){if(e.status===409)await refresh().catch(()=>{});throw e}
-      try {await refresh()}catch{setError('操作已保存，但最新数据读取失败。请刷新数据，不要重复提交。')}
+      try {await refresh()}catch{setError(translateUi("操作已保存，但最新数据读取失败。请刷新数据，不要重复提交。"))}
       return result
     } finally{locked.current=false;setBusy(false)}
   },[client,commit,isDemo,refresh])
@@ -114,8 +115,8 @@ export function DemoProvider({children,client=null,session=null,onLogout}) {
   const changePassword=useCallback(async input=>{if(isDemo)return {data:{demo:true}};await client.request('password','POST',input);await onLogout()},[client,isDemo,onLogout])
   const refreshSafely=useCallback(()=>refresh().catch(()=>{}),[refresh])
   const context=useMemo(()=>({mapRequest,mapRefreshVersion,state,runtime,execute,changePassword,isDemo,busy,refreshing,session,history,findStudents,getDirectory,getStudents,getSystem,updateDirectory,updateStudent,importStudents,original,onLogout,refresh:refreshSafely}),[mapRequest,mapRefreshVersion,state,runtime,execute,changePassword,isDemo,busy,refreshing,session,history,findStudents,getDirectory,getStudents,getSystem,updateDirectory,updateStudent,importStudents,original,onLogout,refreshSafely])
-  if(!state)return <div className="server-load-state"><ServerLoadingSkeleton label={error?'学校资料读取失败':'正在读取学校资料'} />{error&&<section className="connection-state" role="alert"><h2>无法加载工作台</h2><p>{error}</p><button className="primary-action" disabled={refreshing} onClick={context.refresh}>重新读取</button><button className="quiet-action" onClick={onLogout}>返回登录</button></section>}</div>
-  return <Context.Provider value={context}><div className={`server-data-frame ${busy||refreshing?'is-waiting':''}`} aria-busy={busy||refreshing}>{(busy||refreshing)&&<div className="server-wait-skeleton" role="status" aria-label="正在等待服务器响应"><span/><span/><span/><span/></div>}{error&&<div className="connection-banner" role="alert">{error}<button disabled={busy||refreshing} onClick={context.refresh}>刷新数据</button></div>}<fieldset className="school-workspace-lock" disabled={busy||refreshing}>{children}</fieldset></div></Context.Provider>
+  if(!state)return <div className="server-load-state"><ServerLoadingSkeleton label={error?translateUi("学校资料读取失败"):translateUi("正在读取学校资料")} />{error&&<section className="connection-state" role="alert"><h2>{translateUi("无法加载工作台")}</h2><p>{error}</p><button className="primary-action" disabled={refreshing} onClick={context.refresh}>{translateUi("重新读取")}</button><button className="quiet-action" onClick={onLogout}>{translateUi("返回登录")}</button></section>}</div>
+  return <Context.Provider value={context}><div className={`server-data-frame ${busy||refreshing?'is-waiting':''}`} aria-busy={busy||refreshing}>{(busy||refreshing)&&<div className="server-wait-skeleton" role="status" aria-label={translateUi("正在等待服务器响应")}><span/><span/><span/><span/></div>}{error&&<div className="connection-banner" role="alert">{error}<button disabled={busy||refreshing} onClick={context.refresh}>{translateUi("刷新数据")}</button></div>}<fieldset className="school-workspace-lock" disabled={busy||refreshing}>{children}</fieldset></div></Context.Provider>
 }
 // eslint-disable-next-line react-refresh/only-export-components
 export function useSchoolDemo(){return useContext(Context)}

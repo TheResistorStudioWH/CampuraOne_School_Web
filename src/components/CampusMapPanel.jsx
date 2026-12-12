@@ -1,3 +1,4 @@
+import { translateUi } from "../localization.js"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeCamap } from "@campura/camap";
 import { useSchoolDemo } from "../demo/DemoContext.jsx";
@@ -46,7 +47,7 @@ export default function CampusMapPanel() {
       const d = (await mapRequest("POST", { action: "upload", file })).data;
       setDraft(d);
       setChoices(d.resolutions || {});
-      setMessage("文件校验完成，已创建草稿。核对地图后可以发布。");
+      setMessage(translateUi("文件校验完成，已创建草稿。核对地图后可以发布。"));
       await refresh();
     });
   }
@@ -65,7 +66,7 @@ export default function CampusMapPanel() {
       })
     ).data;
     setDraft(d);
-    setMessage("合并选择已保存。");
+    setMessage(translateUi("合并选择已保存。"));
   }
   async function download(revision) {
     const d = (
@@ -94,9 +95,8 @@ export default function CampusMapPanel() {
     <section className="camap-panel">
       <div className="camap-heading">
         <div>
-          <span className="camap-eyebrow">CAMPURA · MAP STUDIO</span>
-          <h2>校园地图</h2>
-          <p>在万卷图里绘制，在这里核对并发布。</p>
+          <h2>{translateUi("校园地图")}</h2>
+          <p>{translateUi("在万卷图里绘制，在这里核对并发布。")}</p>
         </div>
         <div className="camap-top-actions">
           {status?.installerURL ? (
@@ -106,31 +106,30 @@ export default function CampusMapPanel() {
               rel="noreferrer"
               className="quiet-action"
             >
-              下载万卷图
+              {translateUi("下载万卷图")}
             </a>
           ) : (
-            <span className="camap-unavailable">安装包尚未提供</span>
+            <span className="camap-unavailable">{translateUi("安装包尚未提供")}</span>
           )}
           <button
             className="quiet-action"
             disabled={busy}
             onClick={() => run(refresh)}
           >
-            刷新
+            {translateUi("刷新")}
           </button>
           <button
             className="primary-action"
             disabled={busy || !status?.revision}
             onClick={() => run(() => download())}
           >
-            下载当前主地图
+            {translateUi("下载当前主地图")}
           </button>
         </div>
       </div>
       {isDemo && (
         <div className="camap-demo-banner">
-          本地演示：使用真实 .camap
-          文件解析和合并，版本保存在当前浏览器；没有上传到生产服务器。
+          {translateUi("本地演示：使用真实 .camap 文件解析和合并，版本保存在当前浏览器；没有上传到生产服务器。")}
         </div>
       )}
       {message && (
@@ -148,19 +147,18 @@ export default function CampusMapPanel() {
       >
         <div className="camap-file-icon">↥</div>
         <div>
-          <h3>将校园的细节带进来</h3>
+          <h3>{translateUi("将校园的细节带进来")}</h3>
           <p>
-            拖入万卷图导出的
-            .camap，或选择文件。上传先生成草稿，发布后才更新主地图。
+            {translateUi("拖入万卷图导出的 .camap，或选择文件。上传先生成草稿，发布后才更新主地图。")}
           </p>
-          <small>支持新区域增量合并 · 单文件不超过 20 MiB</small>
+          <small>{translateUi("支持新区域增量合并 · 单文件不超过 20 MiB")}</small>
         </div>
         <button
           className="primary-action"
           disabled={busy}
           onClick={() => input.current.click()}
         >
-          {busy ? "正在处理…" : "选择 .camap 文件"}
+          {busy ? translateUi("正在处理…") : translateUi("选择 .camap 文件")}
         </button>
         <input
           ref={input}
@@ -176,9 +174,9 @@ export default function CampusMapPanel() {
       <div className="camap-main-grid">
         <div className="camap-map-card">
           <div className="camap-card-title">
-            <h3>{draft ? "待发布预览" : "当前主地图"}</h3>
-            <select
-              aria-label="预览区域"
+            <h3>{draft ? translateUi("待发布预览") : translateUi("当前主地图")}</h3>
+            {document?.frames.length > 0 && <select
+              aria-label={translateUi("预览区域")}
               value={activeFrame || ""}
               onChange={(e) => setFrame(e.target.value)}
             >
@@ -187,7 +185,7 @@ export default function CampusMapPanel() {
                   {f.name}
                 </option>
               ))}
-            </select>
+            </select>}
           </div>
           <CampusMiniMap
             features={features}
@@ -196,54 +194,54 @@ export default function CampusMapPanel() {
           />
           <div className="camap-map-stats">
             <span>
-              <strong>{document?.features.length || 0}</strong>地标
+              <strong>{document?.features.length || 0}</strong>{translateUi("地标")}
             </span>
             <span>
-              <strong>{document?.nodes.length || 0}</strong>路点
+              <strong>{document?.nodes.length || 0}</strong>{translateUi("路点")}
             </span>
             <span>
-              <strong>{document?.edges.length || 0}</strong>道路
+              <strong>{document?.edges.length || 0}</strong>{translateUi("道路")}
             </span>
             <span>
               <strong>v{status?.revision || 0}</strong>
-              {status?.revision ? "已发布" : "尚未发布"}
+              {status?.revision ? translateUi("已发布") : translateUi("尚未发布")}
             </span>
           </div>
         </div>
         <div className="camap-review-card">
           <div className="camap-card-title">
-            <h3>{draft ? "检查与合并" : "地图发布流程"}</h3>
+            <h3>{draft ? translateUi("检查与合并") : translateUi("地图发布流程")}</h3>
             {draft && (
               <button
                 className="quiet-action"
                 disabled={busy}
                 onClick={() => run(() => loadDraft(draft.draftId))}
               >
-                重读差异
+                {translateUi("重读差异")}
               </button>
             )}
           </div>
           {!draft ? (
             <ol className="camap-steps">
               <li>
-                <strong>在万卷图绘制</strong>
-                <p>建筑、商户、门与楼梯，逐一赋予真实含义。</p>
+                <strong>{translateUi("在万卷图绘制")}</strong>
+                <p>{translateUi("建筑、商户、门与楼梯，逐一赋予真实含义。")}</p>
               </li>
               <li>
-                <strong>上传并检查差异</strong>
-                <p>不同对象自动合并，有冲突的对象由你选择。</p>
+                <strong>{translateUi("上传并检查差异")}</strong>
+                <p>{translateUi("不同对象自动合并，有冲突的对象由你选择。")}</p>
               </li>
               <li>
-                <strong>发布整校主地图</strong>
-                <p>保留每个历史版本，随时恢复。</p>
+                <strong>{translateUi("发布整校主地图")}</strong>
+                <p>{translateUi("保留每个历史版本，随时恢复。")}</p>
               </li>
             </ol>
           ) : (
             <>
               <p className="camap-review-description">
-                基于主地图 v{draft.currentRevision} 合并 ·{" "}
-                {draft.conflicts.length} 个冲突 · {draft.duplicates.length}{" "}
-                个疑似重复
+                {translateUi("基于主地图 v")}{draft.currentRevision}{" " + translateUi("合并 ·")}{" "}
+                {draft.conflicts.length}{" " + translateUi("个冲突 ·") + " "}{draft.duplicates.length}{" "}
+                {translateUi("个疑似重复")}
               </p>
               {draft.conflicts.length > 0 && (
                 <div className="camap-bulk">
@@ -257,7 +255,7 @@ export default function CampusMapPanel() {
                       }))
                     }
                   >
-                    全部保留线上
+                    {translateUi("全部保留线上")}
                   </button>
                   <button
                     onClick={() =>
@@ -269,7 +267,7 @@ export default function CampusMapPanel() {
                       }))
                     }
                   >
-                    全部采用上传
+                    {translateUi("全部采用上传")}
                   </button>
                 </div>
               )}
@@ -278,8 +276,8 @@ export default function CampusMapPanel() {
                   <strong>{c.incoming?.name || c.server?.name || c.id}</strong>
                   <div className="camap-compare">
                     {[
-                      ["server", "当前主地图", c.server],
-                      ["incoming", "本次上传", c.incoming],
+                      ["server", translateUi("当前主地图"), c.server],
+                      ["incoming", translateUi("本次上传"), c.incoming],
                     ].map(([value, label, entity]) => (
                       <label
                         key={value}
@@ -308,7 +306,7 @@ export default function CampusMapPanel() {
                             <pre>{JSON.stringify(entity, null, 2)}</pre>
                           </>
                         ) : (
-                          <p>此对象已删除</p>
+                          <p>{translateUi("此对象已删除")}</p>
                         )}
                       </label>
                     ))}
@@ -318,19 +316,19 @@ export default function CampusMapPanel() {
               {draft.duplicates.map((d) => (
                 <div className="camap-duplicate" key={d.key}>
                   <span>
-                    疑似重复：
+                    {translateUi("疑似重复：")}
                     {draft.document.features.find((f) => f.id === d.incomingId)
                       ?.name || d.incomingId.slice(0, 8)}
                   </span>
                   <select
-                    aria-label="疑似重复处理"
+                    aria-label={translateUi("疑似重复处理")}
                     value={choices[d.key] || "keep"}
                     onChange={(e) =>
                       setChoices((c) => ({ ...c, [d.key]: e.target.value }))
                     }
                   >
-                    <option value="keep">保留两个</option>
-                    <option value="drop">忽略上传对象</option>
+                    <option value="keep">{translateUi("保留两个")}</option>
+                    <option value="drop">{translateUi("忽略上传对象")}</option>
                   </select>
                 </div>
               ))}
@@ -340,11 +338,11 @@ export default function CampusMapPanel() {
                 </p>
               ))}
               <label className="camap-note">
-                发布说明
+                {translateUi("发布说明")}
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="例如：补充图书馆出入口与楼梯"
+                  placeholder={translateUi("例如：补充图书馆出入口与楼梯")}
                   maxLength={500}
                 />
               </label>
@@ -354,7 +352,7 @@ export default function CampusMapPanel() {
                   disabled={busy}
                   onClick={() => run(resolve)}
                 >
-                  保存选择并检查
+                  {translateUi("保存选择并检查")}
                 </button>
                 <button
                   className="primary-action"
@@ -372,12 +370,12 @@ export default function CampusMapPanel() {
                       });
                       setDraft(null);
                       setNote("");
-                      setMessage(`已发布主地图 v${r.data.revision}。`);
+                      setMessage(translateUi("已发布主地图 v{1}。", r.data.revision));
                       await refresh();
                     })
                   }
                 >
-                  发布地图
+                  {translateUi("发布地图")}
                 </button>
               </div>
             </>
@@ -386,7 +384,7 @@ export default function CampusMapPanel() {
       </div>
       {status?.drafts.length > 0 && (
         <div className="camap-history">
-          <h3>未发布草稿</h3>
+          <h3>{translateUi("未发布草稿")}</h3>
           {status.drafts.map((d) => (
             <div key={d.draftID}>
               <span>{d.title}</span>
@@ -395,16 +393,16 @@ export default function CampusMapPanel() {
                 disabled={busy}
                 onClick={() => run(() => loadDraft(d.draftID))}
               >
-                继续检查
+                {translateUi("继续检查")}
               </button>
             </div>
           ))}
         </div>
       )}
-      <div className="camap-history">
-        <h3>版本记录</h3>
+      <div className="camap-history" tabIndex={-1}>
+        <h3>{translateUi("版本记录")}</h3>
         {!status?.versions.length && (
-          <p>发布第一份地图后，版本将保存在这里。</p>
+          <p>{translateUi("发布第一份地图后，版本将保存在这里。")}</p>
         )}
         {status?.versions.map((v) => (
           <div key={v.revision}>
@@ -415,14 +413,14 @@ export default function CampusMapPanel() {
               disabled={busy}
               onClick={() => run(() => download(v.revision))}
             >
-              下载
+              {translateUi("下载")}
             </button>
             <button
               disabled={busy || v.revision === status.revision}
               onClick={() => {
                 if (
                   window.confirm(
-                    `将版本 v${v.revision} 恢复为一个新版本？当前历史仍会保留。`,
+                    translateUi("将版本 v{1} 恢复为一个新版本？当前历史仍会保留。", v.revision),
                   )
                 )
                   void run(async () => {
@@ -432,12 +430,12 @@ export default function CampusMapPanel() {
                       expectedRevision: status.revision,
                     });
                     setDraft(null);
-                    setMessage(`已恢复为新版本 v${r.data.revision}。`);
+                    setMessage(translateUi("已恢复为新版本 v{1}。", r.data.revision));
                     await refresh();
                   });
               }}
             >
-              恢复此版本
+              {translateUi("恢复此版本")}
             </button>
           </div>
         ))}

@@ -1,3 +1,5 @@
+import { translateUi, uiLocale } from '../localization.js'
+
 export const FALLBACK_LOCALE = 'en'
 
 export function validTimeZone(value) {
@@ -30,10 +32,10 @@ export function createRuntime(system = {}) {
   }
 }
 
-export function formatDate(value, runtime, options, locale = FALLBACK_LOCALE) {
-  if (!value) return 'No date'
+export function formatDate(value, runtime, options, locale = uiLocale) {
+  if (!value) return translateUi("没有日期")
   const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return 'No date'
+  if (!Number.isFinite(date.getTime())) return translateUi("没有日期")
   return new Intl.DateTimeFormat(locale, {
     ...options,
     ...(runtime?.timezone ? { timeZone: runtime.timezone } : {}),
@@ -62,7 +64,7 @@ export function currentHour(runtime) {
   return Number(parts.find((item) => item.type === 'hour')?.value)
 }
 
-export function formatCurrency(value, runtime, locale = FALLBACK_LOCALE, currency = runtime?.currency) {
+export function formatCurrency(value, runtime, locale = uiLocale, currency = runtime?.currency) {
   const missing = locale.toLowerCase().startsWith('zh') ? '未报价' : 'Not quoted'
   if (value === null || value === undefined || value === '') return missing
   const amount = Number(value)
